@@ -17,4 +17,4 @@ Python 可用 [python_smell_signals.py](../scripts/python_smell_signals.py) 定�
 
 用户点名 [SOLID 或设计模式](../references/code-smells.md#solid-原则与设计模式)时，按所问原则核对变化原因、扩展点或替换契约，说明哪种改法能简化具体调用方的维护。对[专项重构](../references/refactoring.md)给出能区分关键分支的输入、当前可观察的结果和验证入口。发现现状已偏离契约时，单独说明修正会改变谁的行为。
 
-把同一方法的各类证据合成一个候选，模块级诊断按判据单列。用 [code_smells.py](../scripts/code_smells.py) 加 `--json` 回传章节和覆盖记录，`selected` 保留同一模块的原派发项。软件架构专家已确认的依赖偏离可作为重构依据，由主 Agent 按同一目标归并。
+把同一方法的各类证据合成一个候选，模块级诊断按判据单列。能指出受阻的维护任务时才建议治理。仅属命名或拆分偏好的建议可记为「可选优化」，保持实际质检结论。用 [code_smells.py](../scripts/code_smells.py) 加 `--json` 回传章节和覆盖记录，`selected` 保留同一模块的原派发项。软件架构专家已确认的依赖偏离可作为重构依据，由主 Agent 按同一目标归并。

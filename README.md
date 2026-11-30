@@ -30,7 +30,7 @@ The behavior reviewer can compare the same rule across entry points, replay a da
 
 [Editable diagram](docs/diagrams/product-functional-architecture.en.drawio) · [Full workflow](skills/project-architect-skills/SKILL.md#治理流程)
 
-A full quality check covers all five areas; a focused request checks only the relevant modules or entry points. Inspection and planning stay read-only. The conversation shows a check table and a one-sentence conclusion, with proposed scope and acceptance criteria when repairs are needed. Changes require approval and are then verified individually. Inconclusive findings remain marked as needing confirmation.
+A full quality check covers all five areas. A focused request checks the relevant modules or entry points. Inspection and planning stay read-only. The assistant gives the scope and acceptance criteria for proposed changes, verifies each approved repair, and reruns the agreed checks once the changes are together in the final worktree.
 
 ## Quick start
 
@@ -46,7 +46,7 @@ A full quality check covers all five areas; a focused request checks only the re
 
 The Chinese prompt is `/project-architect-skills 项目质检`. In Codex or WorkBuddy, say “Use project-architect-skills to run a full project quality check.”
 
-The first pass is read-only. The behavior reviewer follows one user entry point through a minimal run, a documented business rule, and the relevant test assertions. The report identifies which checks ran and which relied on source inspection. The report shows the evidence for each finding, explains which maintenance task it affects, and suggests what to fix first. Reply “Apply the proposed fixes” or `同意治理` to approve the plan. You can also name just the items you want fixed.
+The first pass is read-only. The behavior reviewer follows one user entry point through a minimal run, a documented business rule, and the relevant test assertions. The summary names the entry points checked and distinguishes confirmed defects, deferred work, missing evidence, and optional improvements. Reply “Apply the proposed fixes” or `同意治理` to approve the plan. You can also name just the items you want fixed. After the repairs, the assistant reruns the original examples and affected callers in the final worktree.
 
 <details>
 <summary>Project-level installation paths</summary>
@@ -103,7 +103,9 @@ Software professionals build these engineering and architecture skills on a stro
 
 ## Reading the report
 
-By default, the conversation shows a compact table with each check, its pass status, and a short explanation, followed by one sentence stating whether repairs are needed. Findings name the problem directly, such as a README command pointing to a deleted file. Ask for details to expand the evidence, repair plan, and maintenance guide.
+The first inspection names the problem and its scope, such as a README startup command pointing to a deleted file. After a repair, the report opens with the final verification results. The original findings and individual repair records are available in the detailed report.
+
+Ask “Check again” in the same project to replay the previous cases. A working fix stays closed. A recurring failure reopens the original item, and deferred work keeps its status. The report identifies newly covered entry points and gives the evidence for defects missed in the first pass or introduced during repair. When the earlier version cannot be checked, the origin remains unconfirmed. [Verification and comparison rules](skills/project-architect-skills/references/round-recheck.md)
 
 The report uses `待确认` (needs confirmation) when evidence is missing. For example, if a test manual is inaccessible, the report identifies the steps that still need checking. When Git rules exclude confidential documents or diagrams from the checkout, their delivery check is marked `不适用` (not applicable). Verified errors in public instructions still appear as findings.
 
@@ -198,6 +200,7 @@ Approve the two repairs in the same conversation. Verify each result in the temp
 - `README.md` includes a verification command and its expected result. The test has moved to `tests/`.
 - `python3 -B names.py` still prints `Ada, Bob`. Running `python3 -B -m unittest discover -s tests` runs and passes one test.
 - `docs/project-architect-report.md` covers the five assessments, the baseline and verification result for each repair, and guidance for the next maintainer.
+- Run the check again in a fresh conversation. Both repairs should pass the replay. Restore one of the original mistakes in the temporary sample and run it once more to see the original item reopen.
 
 To check the decline path, create a fresh fixture and decline the proposed repairs. The session should deliver the findings and recommendations, and `git status --short` should still produce no output.
 

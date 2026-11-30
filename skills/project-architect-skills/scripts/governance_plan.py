@@ -8,11 +8,12 @@ from pathlib import Path
 from inspection_coverage import coverage_lines
 from necessary_docs import PENDING, required_text, table_row, text_list
 from plan_evidence import check_sources
+from report_publication import REPORT_PATH, previous_report
+from round_recheck import DEFERRED, OPTIONAL, plan_candidates, verify_workspace, workspace_snapshot
 
 
 READY = "可执行"
 UNVERIFIED = "待验证"
-DEFERRED = "暂缓"
 NOT_RUN = "未执行"
 PLAN_FIELDS = {
     "scope": "目标与范围",
@@ -42,11 +43,13 @@ def select_candidates(candidates, mode, root=None):
         impact = required_text(candidate.get("impact"), f"{field}.impact")
         reason = required_text(candidate.get("reason"), f"{field}.reason")
         status = candidate.get("status")
-        if status not in (READY, PENDING, UNVERIFIED, DEFERRED, NOT_RUN):
-            raise ValueError(f"{field}.status 需要可执行、待确认、待验证、暂缓或未执行")
+        if status not in (READY, PENDING, UNVERIFIED, DEFERRED, OPTIONAL, NOT_RUN):
+            raise ValueError(f"{field}.status 需要可执行、待确认、待验证、暂缓、可选优化或未执行")
 
         if mode == "inspect":
-            if status in (PENDING, UNVERIFIED, DEFERRED):
+            if status != NOT_RUN:
+                candidate = {**candidate, "disposition": status}
+            if status in (PENDING, UNVERIFIED, DEFERRED, OPTIONAL):
                 reason = f"{status}。{reason}"
             status = NOT_RUN
         elif status == NOT_RUN:
@@ -61,7 +64,7 @@ def select_candidates(candidates, mode, root=None):
                     reason += " 待核实出处：" + "、".join(issues) + "。"
                     status = READY if usable else PENDING
                     sources = usable or sources
-        checked.append({**candidate, "status": status, "evidence": sources, "reason": reason})
+        checked.append({**candidate, "target": target, "status": status, "evidence": sources, "reason": reason})
         evidence = "、".join(sources)
         if status == READY:
             details = {
@@ -86,6 +89,14 @@ def prepare_plan(record, *, preview=False, root=None):
     if not isinstance(candidates, list):
         raise ValueError("candidates 需要数组，无治理候选时传入 []")
 
+    if "inspection" in record:
+        if root is not None:
+            verify_workspace(record["inspection"], root)
+            version, previous = previous_report(root)
+            record = {"report_base": version, "previous": previous, **record}
+            if record["previous"] is None and (root / REPORT_PATH).is_file():
+                record["previous_unavailable"] = True
+        candidates = plan_candidates(record, candidates)
     selected, deferred, checked = select_candidates(candidates, mode, root)
     lines = ["## 治理计划", ""]
     if "coverage" in record:
@@ -135,10 +146,20 @@ def render_report(record, *, preview=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("record", nargs="?", type=Path, help="治理候选 JSON，默认读取标准输入")
+    read = parser.add_mutually_exclusive_group()
+    read.add_argument("--previous", action="store_true", help="只读输出上轮可重放记录，没有记录时返回 null")
+    read.add_argument("--workspace", nargs="+", metavar="FILE", help="标识本轮验收文件的实际内容，含未提交编辑")
     parser.add_argument("--preview", action="store_true", help="预览拟治理事项并在有入选项时提示授权")
-    parser.add_argument("--json", action="store_true", help="同时返回 Markdown 和本次检查后的 plan 记录")
+    parser.add_argument("--json", action="store_true", help="返回计划及其 Markdown，配合 --workspace 则返回签名和文件清单")
     args = parser.parse_args()
     try:
+        if args.previous:
+            print(json.dumps(previous_report(Path.cwd())[1], ensure_ascii=False))
+            return
+        if args.workspace:
+            snapshot = workspace_snapshot(args.workspace, Path.cwd())
+            print(json.dumps(snapshot, ensure_ascii=False) if args.json else snapshot["workspace"])
+            return
         if args.record is None:
             record = json.load(sys.stdin)
         else:

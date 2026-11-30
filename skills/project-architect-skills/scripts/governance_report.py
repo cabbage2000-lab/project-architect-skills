@@ -9,23 +9,24 @@ import stat
 import sys
 import tempfile
 from pathlib import Path
+from typing import NamedTuple, Optional
 
-from behavior_verification import SPECIALTY_LABELS
+from behavior_verification import CHECKS as BEHAVIOR_CHECKS
 from directory_structure import GENERATED, GENERATED_LABEL
-from governance_plan import DEFERRED, UNVERIFIED, build_plan
+from governance_plan import DEFERRED, UNVERIFIED, prepare_plan
 from inspection_coverage import coverage_units
 from necessary_docs import PENDING, required_text, table_row, text_list
 from plan_evidence import check_sources, location_issue
 from report_fields import labeled_fields, records
-from report_publication import matches, refresh_managed
+from report_publication import REPORT_PATH, managed_body, managed_report, matches, refresh_managed, round_footer
+from round_recheck import round_result, verify_workspace
 
 
 PASSED = "通过"
 REGRESSION = "发现差异"
 RESOLVED = "已解决"
 CHECK_KINDS = {"structure": "结构", "behavior": "行为", "handover": "交接"}
-REPORT_PATH = Path("docs/project-architect-report.md")
-SUMMARY_LABELS = {**SPECIALTY_LABELS, GENERATED: GENERATED_LABEL}
+SUMMARY_LABELS = {**BEHAVIOR_CHECKS, GENERATED: GENERATED_LABEL}
 SUMMARY_STATUSES = {
     "通过": "✅ 通过", "未通过": "❌ 未通过", "待确认": "待确认", "未查": "未查", "不适用": "不适用",
 }
@@ -59,10 +60,7 @@ def summary_status(entry, field, units):
     return derived
 
 
-def render_summary(record):
-    if not isinstance(record, dict):
-        raise ValueError("质检摘要记录需要 JSON 对象")
-    build_plan(record.get("plan"), replay=True)
+def inspection_summary(record, *, conclusion=True):
     entries = records(record.get("summary"), "summary")
     if not entries:
         raise ValueError("summary 需要非空质检结论数组，不能用已查范围推断通过")
@@ -78,6 +76,9 @@ def render_summary(record):
         units = {unit: results.get((check, unit), {"status": "未查"}) for name, unit in selected if name == check}
         status = summary_status(entry, field, units)
         limits = [f"{unit}（{row['status']}）" for unit, row in units.items() if row["status"] != "已查"]
+        checked_units = [unit for unit, row in units.items() if row["status"] == "已查"]
+        if "inspection" in record["plan"] and checked_units:
+            detail += " 入口　" + "、".join(checked_units)
         if limits:
             detail += " 核对范围：" + "、".join(limits)
         seen.add(check)
@@ -85,8 +86,10 @@ def render_summary(record):
         rows.append(table_row((SUMMARY_LABELS.get(check, check), SUMMARY_STATUSES[status], detail)))
     if seen != expected:
         raise ValueError("summary 缺少选定检查项的结论，未查项也需单独标明")
-    conclusion = summary_conclusion(counts, record)
-    return "\n".join(["| 质检项 | 是否通过 | 说明 |", "| --- | --- | --- |", *rows, "", conclusion + "。"])
+    table = ["| 质检项 | 是否通过 | 说明 |", "| --- | --- | --- |", *rows]
+    if conclusion:
+        table.extend(["", summary_conclusion(counts, record) + "。"])
+    return "\n".join(table)
 
 
 def summary_conclusion(counts, record):
@@ -284,30 +287,81 @@ def render_guide(record, passed, *, root=None):
     return "\n".join(lines)
 
 
+class Delivery(NamedTuple):
+    summary: str
+    initial: str
+    plan: str
+    review: str
+    passed: set
+    state: Optional[dict]
+
+
+def delivery(record, *, summary_only=False):
+    """Keep the approval preview, final observations and original audit distinct."""
+    if not isinstance(record, dict):
+        raise ValueError("治理报告记录需要 JSON 对象")
+    plan_text, selected, plan = prepare_plan(record.get("plan"))
+    record = {**record, "plan": plan}
+    reviews = records(record.get("reviews", []), "reviews")
+    final = record.get("final_check")
+    executed = bool(reviews) or final is not None
+    review, passed = ("", set()) if summary_only and not executed else render_reviews(record.get("reviews"), selected)
+    current = "inspection" in plan
+    initial = ""
+    if "summary" in record or (summary_only and not executed):
+        initial = inspection_summary(record, conclusion=not (current or executed))
+    state = None
+    front = initial
+    if current:
+        if executed and final is None:
+            raise ValueError("final_check 缺少最终工作区复检，请记录实测或待验证原因")
+        repeat = plan.get("previous") is not None
+        front, state = round_result(plan, final, reviews, show_cases=executed or repeat or not initial)
+        if final is not None:
+            passed &= {case["target"] for case in state["cases"] if case["result"] == PASSED}
+        elif initial and not repeat:
+            front = initial + "\n\n" + front
+    elif final is not None:
+        raise ValueError("final_check 需要有初检用例的 plan.inspection")
+    elif executed:
+        front = f"本轮逐项验收通过 {len(passed)} 项，共 {len(reviews)} 项。缺少最终工作区复检记录，交付状态待验证。"
+    if (current or executed) and "guide_replay" in record:
+        status, detail, _ = guide_replay(record, Path.cwd())
+        front += f"\n\n维护导读独立复验{status}（{detail}）。"
+    history = "## 初检结果\n\n" + initial if initial and (executed or (current and plan.get("previous"))) else ""
+    return Delivery(front, history, plan_text, review, passed, state)
+
+
+def render_summary(record):
+    return delivery(record, summary_only=True).summary
+
+
 def render_report(record):
     if not isinstance(record, dict):
         raise ValueError("治理报告记录需要 JSON 对象")
     audit = record.get("audit")
     if not isinstance(audit, list) or any(not isinstance(item, str) or not item.strip() for item in audit):
         raise ValueError("audit 需要质检章节数组")
-    plan, selected = build_plan(record.get("plan"), replay=True)
+    front, history, plan, review, passed, state = delivery(record)
     if not audit:
         coverage = record["plan"].get("coverage", {})
         if not coverage.get("selected") or any(result["status"] != "未查" for result in coverage["results"]):
             raise ValueError("audit 缺少已查范围的质检章节")
-    review, passed = render_reviews(record.get("reviews"), selected)
     guide = render_guide(record, passed)
-    summary = render_summary(record) if "summary" in record else ""
-    sections = ["# 项目治理报告", summary, *(item.strip() for item in audit), plan.rstrip(), review, guide]
+    sections = ["# 项目治理报告", front, history, *(item.strip() for item in audit), plan.rstrip(), review, guide]
+    if state is not None:
+        sections.append("## 本轮复检依据\n\n初检工作区　" + state["initial_workspace"] +
+                        "\n\n交付工作区　" + state["workspace"])
+        if state.get("files"):
+            sections.append("交付版本核对文件　" + "、".join(state["files"]))
+        for case in state["cases"]:
+            if not case.get("carried"):
+                sections.append(f"**{case['target']}**　{case['operation']}\n\n预期　{case['expected']}\n\n实测　{case['observed']}")
+        sections.append(round_footer(state))
     return "\n\n".join(section for section in sections if section) + "\n"
 
 
-def managed_report(body, skill_name="project-architect-skills"):
-    digest = hashlib.sha256(body).hexdigest()
-    return f"<!-- {skill_name} sha256={digest} -->\n\n".encode("ascii") + body
-
-
-def publish_report(report):
+def publish_report(report, expected_version=...):
     path = REPORT_PATH
     if path.parent.is_symlink() or path.is_symlink():
         return False
@@ -316,12 +370,15 @@ def publish_report(report):
         if not path.is_file():
             return False
         before = path.read_bytes()
-        _, _, body = before.partition(b"\n\n")
-        if before not in (managed_report(body), managed_report(body, "code-architect-skills")):
+        if managed_body(before) is None:
             return False
     content = managed_report(report.encode("utf-8"))
     if before == content:
         return True
+    if expected_version is not ...:
+        version = hashlib.sha256(before).hexdigest() if before is not None else None
+        if version != expected_version:
+            return False
 
     path.parent.mkdir(exist_ok=True)
     directory = Path(tempfile.mkdtemp(dir=path.parent, prefix=".project-architect-"))
@@ -351,24 +408,31 @@ def main():
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--write", action="store_true", help="将报告写入当前仓库，无法安全写入时输出全文")
     output.add_argument("--guide-only", action="store_true", help="仅在标准输出交付当前工作区的维护导读")
-    output.add_argument("--summary", action="store_true", help="仅输出质检表格和一句话总结，需提供 summary 结论")
+    output.add_argument("--summary", action="store_true", help="交付当前阶段的初检、收尾复检或跨轮对照摘要")
+    output.add_argument("--state", action="store_true", help="只读输出本轮对照记录，用于会话内复检")
     args = parser.parse_args()
     try:
         if args.record is None:
             record = json.load(sys.stdin)
         else:
             record = json.loads(args.record.read_text(encoding="utf-8"))
+        if isinstance(record, dict) and isinstance(record.get("plan"), dict) and (args.summary or args.write or args.state):
+            inspection = record["plan"].get("inspection")
+            if isinstance(inspection, dict):
+                verify_workspace(record.get("final_check", inspection), Path.cwd(), inspection.get("files"))
         if args.guide_only:
             report = render_guide(record, set()) + "\n"
         elif args.summary:
             report = render_summary(record) + "\n"
+        elif args.state:
+            report = json.dumps(delivery(record).state, ensure_ascii=False) + "\n"
         else:
             report = render_report(record)
     except (OSError, ValueError) as error:
         parser.exit(2, f"治理报告无法汇总（{error}）\n")
     if args.write:
         try:
-            if publish_report(report):
+            if publish_report(report, record["plan"].get("report_base", ...)):
                 print(REPORT_PATH)
                 return
             print(f"保留已有的 {REPORT_PATH}，会话默认交付质检摘要。", file=sys.stderr)

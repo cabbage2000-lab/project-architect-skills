@@ -126,6 +126,9 @@ class GovernanceReportTests(unittest.TestCase):
         self.assertIn("| 跨入口业务规则一致性 | ✅ 通过 |", report)
         self.assertIn("| 修改源与生成产物同步 | 待确认 |", report)
         self.assertIn("| cross_entry |", self.report(record))
+        for rows in (coverage["selected"], coverage["results"], record["summary"]):
+            rows[0]["check"] = "business_rule"
+        self.assertIn("| 业务行为符合约定 |", self.report(record, "--summary"))
 
     def test_summary_requires_explicit_complete_verdicts(self):
         for change in ("missing", "empty", "duplicate", "omitted", "unknown", "coverage_only"):

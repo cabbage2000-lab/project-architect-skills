@@ -2,8 +2,53 @@
 
 import ctypes
 import errno
+import hashlib
+import json
 import os
 import sys
+from pathlib import Path
+
+
+REPORT_PATH = Path("docs/project-architect-report.md")
+ROUND_MARKER = "<!-- project-architect-recheck-v1 "
+
+
+def managed_report(body, skill_name="project-architect-skills"):
+    digest = hashlib.sha256(body).hexdigest()
+    return f"<!-- {skill_name} sha256={digest} -->\n\n".encode("ascii") + body
+
+
+def managed_body(content):
+    _, _, body = content.partition(b"\n\n")
+    if content in (managed_report(body), managed_report(body, "code-architect-skills")):
+        return body
+    return None
+
+
+def round_footer(state):
+    data = json.dumps(state, ensure_ascii=False, separators=(",", ":"))
+    # Keep arbitrary observed output on one inert Markdown comment line.
+    data = data.replace("<", r"\u003c").replace(">", r"\u003e").replace("--", r"\u002d\u002d")
+    return ROUND_MARKER + data + " -->"
+
+
+def previous_report(root):
+    """Return the published version and its replay data. Manual reports stay opaque."""
+    path = root / REPORT_PATH
+    if path.parent.is_symlink() or path.is_symlink() or not path.is_file():
+        return None, None
+    try:
+        content = path.read_bytes()
+        body = managed_body(content)
+        if body is None:
+            return None, None
+        version = hashlib.sha256(content).hexdigest()
+        last = body.rstrip(b"\n").rsplit(b"\n", 1)[-1].decode("utf-8")
+        if last.startswith(ROUND_MARKER) and last.endswith(" -->"):
+            return version, json.loads(last[len(ROUND_MARKER):-4])
+        return version, None
+    except (OSError, ValueError):
+        return None, None
 
 
 def replace_with_backup(source, target, backup):
