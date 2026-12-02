@@ -72,8 +72,8 @@ Choose a prompt that matches what you need to do. In Codex or WorkBuddy, replace
 | Plan a project from a PRD | `/project-architect-skills Research a stack and project layout for docs/PRD.md and give me the plan only` |
 | Build a runnable skeleton | `/project-architect-skills Initialize the project from docs/PRD.md. Research best practices first, then build the skeleton and run the first acceptance example` |
 | Full project quality check | `/project-architect-skills Run a full project quality check` |
-| Behavior verification | `/project-architect-skills Verify the empty-order export and check whether the normal test suite would catch a missing header` |
-| Compare entry points | `/project-architect-skills Compare sales totals on the orders page and in the reconciliation export using the same cancelled order` |
+| Behavior verification | `/project-architect-skills Run the README quick-start example and check whether the normal test suite would catch an incorrect result` |
+| Compare entry points | `/project-architect-skills Find two entry points that share a documented rule and check their results with the same input` |
 | Generated artifacts | `/project-architect-skills Verify that the SDK customers install matches the current API definition` |
 | Independent handover | `/project-architect-skills Independently verify that a maintainer can use the export guide to check a column rename` |
 | Pre-commit change check | `/project-architect-skills Check my uncommitted changes for affected callers, outdated docs, and missing tests` |

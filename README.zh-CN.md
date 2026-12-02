@@ -83,8 +83,8 @@ WorkBuddy 使用 `.codebuddy/` 项目级代码开发配置时，复制到 `.code
 | 搭建项目骨架 | `/project-architect-skills 根据 docs/PRD.md 初始化项目，先调研最佳实践，再搭建并跑通首个验收样例` |
 | 全面质检 | `/project-architect-skills 全面质检` |
 | 修复后再次检查 | `/project-architect-skills 再检测一次，看看上轮修复是否仍然有效，这次多出的问题来自哪里` |
-| 行为验证 | `/project-architect-skills 只做行为验证，检查空订单导出的结果，以及现有测试能否发现表头丢失` |
-| 跨入口规则 | `/project-architect-skills 用同一组含取消订单的数据，核对订单页与对账导出的销售额` |
+| 行为验证 | `/project-architect-skills 从 README 的快速开始重跑示例，检查日常测试能否发现输出偏离约定` |
+| 跨入口规则 | `/project-architect-skills 找出共享同一条已确认规则的两个入口，用相同输入核对结果` |
 | 生成产物 | `/project-architect-skills 核对接口定义生成的 SDK 与用户安装到的版本是否同步` |
 | 交接复验 | `/project-architect-skills 对订单导出的维护导读做独立复验，看接手者能否验证列名调整` |
 | 提交前检查 | `/project-architect-skills 本次改动质检，看看这次改动漏了哪些调用方、文档或测试` |
