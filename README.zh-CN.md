@@ -79,6 +79,8 @@ WorkBuddy 使用 `.codebuddy/` 项目级代码开发配置时，复制到 `.code
 
 | 使用场景 | Claude Code 提示词 |
 | --- | --- |
+| 开工前选型 | `/project-architect-skills 根据 docs/PRD.md 调研适合本项目的技术栈和目录，只给开工方案` |
+| 搭建项目骨架 | `/project-architect-skills 根据 docs/PRD.md 初始化项目，先调研最佳实践，再搭建并跑通首个验收样例` |
 | 全面质检 | `/project-architect-skills 全面质检` |
 | 修复后再次检查 | `/project-architect-skills 再检测一次，看看上轮修复是否仍然有效，这次多出的问题来自哪里` |
 | 行为验证 | `/project-architect-skills 只做行为验证，检查空订单导出的结果，以及现有测试能否发现表头丢失` |
@@ -98,6 +100,8 @@ WorkBuddy 使用 `.codebuddy/` 项目级代码开发配置时，复制到 `.code
 | 画指定的图 | `/project-architect-skills 根据源码补一张架构图，画清主要模块及调用关系` |
 | 项目结构检查 | `/project-architect-skills 项目结构质检` |
 | 代码重构检查 | `/project-architect-skills 找出值得重构的代码，给出理由和验证方法` |
+
+开工方案会列出 PRD 和仓库约束、查过的官方资料、技术选型理由、目录树及第一个验收样例。在同一会话回复「按这个方案开工」，助手会建立骨架并实跑。已有工程沿用现有入口和测试约定。[根据 PRD 开工](skills/project-architect-skills/references/project-kickoff.md)
 
 只说「补文档」就可以。助手会先看项目，指出谁在哪一步会遇到困难、最值得补哪段、写在哪里。小工具可能只需在 README 加一行预期输出。如果买家和客服取消订单的规则不同，团队又需要一起验收，助手会说明该补现有章节，还是单独写一份产品需求文档（PRD）。你选定后再写入，已有说明够用时会直接告诉你。[七类文档分别在什么情况下推荐](skills/project-architect-skills/references/necessary-documents.md#补文档)
 

@@ -9,6 +9,7 @@
 本项目提供一个可在 Codex、Claude Code 和 WorkBuddy 中使用的 Skill，用于核对交接文档、架构图、目录结构、代码异味和关键行为。修改 Skill 时，请编辑 `skills/project-architect-skills/` 下的源文件。各工具的项目级入口都通过相对符号链接指向该目录，位置与调用方式见 [README 快速开始](README.zh-CN.md#快速开始)。
 
 - `SKILL.md` 定义检查流程，按检查项路由到 `agents/` 下的五份专家定义。专家定义说明职责、取证方法和回传内容。
+- `references/project-kickoff.md` 定义根据 PRD 开工时的技术调研、选型、目录设计和骨架验收。
 - `references/necessary-documents.md` 定义文档类别、各类检查项、状态标签和 JSON 检查记录的格式。
 - `scripts/necessary_docs.py` 校验检查记录，并生成 Markdown 报告。
 - `references/architecture-diagrams.md` 定义图件取证、源码对照和修订流程。`scripts/architecture_diagrams.py` 校验对照记录并汇总架构图章节。

@@ -69,6 +69,8 @@ Choose a prompt that matches what you need to do. In Codex or WorkBuddy, replace
 
 | When to use it | Claude Code prompt |
 | --- | --- |
+| Plan a project from a PRD | `/project-architect-skills Research a stack and project layout for docs/PRD.md and give me the plan only` |
+| Build a runnable skeleton | `/project-architect-skills Initialize the project from docs/PRD.md. Research best practices first, then build the skeleton and run the first acceptance example` |
 | Full project quality check | `/project-architect-skills Run a full project quality check` |
 | Behavior verification | `/project-architect-skills Verify the empty-order export and check whether the normal test suite would catch a missing header` |
 | Compare entry points | `/project-architect-skills Compare sales totals on the orders page and in the reconciliation export using the same cancelled order` |
@@ -87,6 +89,8 @@ Choose a prompt that matches what you need to do. In Codex or WorkBuddy, replace
 | Draw a specific diagram | `/project-architect-skills Use the source code to draw an architecture diagram showing the main modules and how they call one another` |
 | Project structure check | `/project-architect-skills Run a project structure check` |
 | Refactoring review | `/project-architect-skills Identify code worth refactoring, explain why, and suggest how to verify the changes` |
+
+The kickoff plan connects the PRD and repository constraints to consulted sources, stack choices, a directory tree, and the first acceptance example. Reply “Build it from this plan” to create and verify the skeleton using the project's startup and test conventions. [PRD kickoff workflow](skills/project-architect-skills/references/project-kickoff.md)
 
 Just ask to “Add documentation.” The assistant checks where someone would get stuck, explains which addition would help most, and suggests where to put it. A small tool might need one line in the README showing the expected output. If buyers and support staff follow different order cancellation rules, the assistant checks whether those rules belong in an existing guide or need a product requirements document for review. It writes the additions you choose and tells you when the existing guides already cover the task. [When the skill recommends each of the seven document types](skills/project-architect-skills/references/necessary-documents.md#补文档)
 
