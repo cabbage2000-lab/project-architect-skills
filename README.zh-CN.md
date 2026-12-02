@@ -87,6 +87,7 @@ WorkBuddy 使用 `.codebuddy/` 项目级代码开发配置时，复制到 `.code
 | 交接复验 | `/project-architect-skills 对订单导出的维护导读做独立复验，看接手者能否验证列名调整` |
 | 提交前检查 | `/project-architect-skills 本次改动质检，看看这次改动漏了哪些调用方、文档或测试` |
 | 检查提交范围 | `/project-architect-skills 本次改动质检，检查 main...feature` |
+| 检查或补写源码注释 | `/project-architect-skills 给 src/orders.py 的 export_orders 补注释，说明业务例外和边界` |
 | 文档质检 | `/project-architect-skills 文档质检` |
 | 本项目缺失文档检查 | `/project-architect-skills 本项目缺哪些必要文档，列出建议补写项和依据` |
 | 补文档，请助手推荐 | `/project-architect-skills 补文档` |
@@ -103,6 +104,8 @@ WorkBuddy 使用 `.codebuddy/` 项目级代码开发配置时，复制到 `.code
 只说「补架构图」也可以。比如，同事知道去哪里点「导出」，却不清楚提交后谁生成文件，助手会先核对入口、后台任务和已有图，再建议是否画出这段先后顺序。如果只是原图漏了一个环节，会指出该改哪张图、哪条线。你选定后再画，已有材料够用时会说明原因。[架构图分别在什么情况下推荐](skills/project-architect-skills/references/architecture-diagrams.md#补架构图)
 
 本次改动质检默认只读检查已暂存、未暂存和未被 Git 忽略的新文件。报告列出行为变化、受影响的位置和提交前还需执行的验证。指定 `A..B` 比较两个提交的内容，`A...B` 检查从共同祖先到 B 的改动。[本次改动质检](skills/project-architect-skills/references/change-check.md)
+
+说「检查这次改动的注释」可查看只读建议。直接粘贴代码要求补注释时，助手返回带注释的原代码，保留原有结构和格式。指定仓库文件明确要求补写时，助手将注释写入源码并核对差异。[源码注释专项](skills/project-architect-skills/references/code-comments.md)
 
 ## 怎样读质检报告
 

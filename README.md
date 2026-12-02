@@ -76,6 +76,7 @@ Choose a prompt that matches what you need to do. In Codex or WorkBuddy, replace
 | Independent handover | `/project-architect-skills Independently verify that a maintainer can use the export guide to check a column rename` |
 | Pre-commit change check | `/project-architect-skills Check my uncommitted changes for affected callers, outdated docs, and missing tests` |
 | Review a commit range | `/project-architect-skills Check the changes in main...feature` |
+| Review or add code comments | `/project-architect-skills Add comments to export_orders in src/orders.py explaining the business exceptions and edge cases` |
 | Documentation quality check | `/project-architect-skills Run a documentation quality check` |
 | Check for missing documentation | `/project-architect-skills List the essential documents this project is missing and explain why each should be added` |
 | Add documentation with recommendations | `/project-architect-skills Add documentation` |
@@ -92,6 +93,8 @@ Just ask to “Add documentation.” The assistant checks where someone would ge
 You can also ask to “Add architecture diagrams.” If colleagues know how to request an export but cannot tell when the file is ready, the assistant traces the request and checks existing diagrams before recommending a view of the handoff. If an existing diagram only needs a corrected arrow, it identifies that edit. It draws the changes you choose or explains why the existing material is sufficient. [When the skill recommends each diagram type](skills/project-architect-skills/references/architecture-diagrams.md#补架构图)
 
 A change check reviews staged, unstaged, and non-ignored untracked files in read-only mode. It reports what behavior changed, which consumers or instructions are affected, and what still needs verification. Use `A..B` to compare two committed snapshots or `A...B` to review changes from the common ancestor to B.
+
+Ask to “Review the comments in my current changes” for read-only suggestions. When you paste code and ask for comments, the assistant returns the original code with comments and preserves its formatting and structure. When you ask it to annotate a repository file, it writes the comments and reviews the diff. [Source comment workflow](skills/project-architect-skills/references/code-comments.md)
 
 ## Project background
 
