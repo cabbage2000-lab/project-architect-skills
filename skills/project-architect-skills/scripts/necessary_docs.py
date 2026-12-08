@@ -31,10 +31,12 @@ DOCUMENT_TOPICS = {
     "部署文档": {"deployment": "部署说明"},
 }
 HANDOFF_TOPICS = {key: label for topics in DOCUMENT_TOPICS.values() for key, label in topics.items()}
-TOPICS = {**HANDOFF_TOPICS, "redundancy": "文档冗余"}
+COLLECTION_TOPICS = {"redundancy": "文档冗余", "document_organization": "文档分类与导航"}
+TOPICS = {**HANDOFF_TOPICS, **COLLECTION_TOPICS}
 LEGACY_TOPICS = {"purpose", "usage", "configuration", "verification", "deployment", "api"}
 V1_DOCUMENT_TOPICS = LEGACY_TOPICS | {"requirements", "architecture", "redundancy"}
 V2_DOCUMENT_TOPICS = V1_DOCUMENT_TOPICS | {"agent_instructions"}
+V3_DOCUMENT_TOPICS = V2_DOCUMENT_TOPICS | {"architecture_decision"}
 COVERED = "范围内未发现"
 GAP = "发现问题"
 PENDING = "待确认"
@@ -207,18 +209,22 @@ def topic_assessments(key, value, unread, notes):
         yield assess_topic(key, item, sources, tool)
 
 
-def redundancy_section(comparisons, unread):
+def collection_section(key, comparisons, unread):
     if not isinstance(comparisons, list) or not comparisons:
-        raise ValueError("topics.redundancy 需要非空对照记录数组")
+        raise ValueError(f"topics.{key} 需要非空对照记录数组")
+    if key == "redundancy":
+        detail_heading, action_heading = "对照内容与维护影响", "合并建议"
+    else:
+        detail_heading, action_heading = "查找经过与维护影响", "整理建议"
     lines = [
-        "", "### 文档冗余", "",
-        "| 状态 | 对照内容与维护影响 | 核对依据 | 合并建议 |",
+        "", f"### {COLLECTION_TOPICS[key]}", "",
+        table_row(("状态", detail_heading, "核对依据", action_heading)),
         "| --- | --- | --- | --- |",
     ]
     states = set()
     pending = ["待核对" + "、".join(unread)] if unread else []
     for comparison in comparisons:
-        status, detail, evidence = assessment_fields("redundancy", comparison)
+        status, detail, evidence = assessment_fields(key, comparison)
         suggestion = "—"
         unread_refs = [ref for ref in evidence if needs_unread_sources(COVERED, None, [ref], unread)]
         if unread_refs and (status == GAP or len(unread_refs) == len(evidence)):
@@ -226,11 +232,11 @@ def redundancy_section(comparisons, unread):
             detail = f"{detail}（仍需核对{'、'.join(unread_refs)}）"
         if status == GAP:
             if len(evidence) < 2 or len(set(evidence)) != len(evidence):
-                raise ValueError("redundancy.evidence 需要至少两处互不重复的正文位置")
-            impact = required_text(comparison.get("impact"), "redundancy.impact")
-            placement = required_text(comparison.get("placement"), "redundancy.placement")
+                raise ValueError(f"{key}.evidence 需要至少两处互不重复的位置")
+            impact = required_text(comparison.get("impact"), f"{key}.impact")
+            placement = required_text(comparison.get("placement"), f"{key}.placement")
             detail = f"{detail} {impact}"
-            suggestion = f"保留 {evidence[0]}。{placement}"
+            suggestion = f"保留 {evidence[0]}。{placement}" if key == "redundancy" else f"建议按 ICM 整理。{placement}"
         elif status == PENDING:
             pending.append(detail)
         states.add(status)
@@ -262,9 +268,10 @@ def render_report(record, *, as_json=False):
     if not isinstance(topics, dict) or topics.keys() - TOPICS.keys():
         raise ValueError("topics 需要由已知文档主题组成的对象")
     if not selected and topics.keys() not in (
-        TOPICS.keys(), V2_DOCUMENT_TOPICS, V1_DOCUMENT_TOPICS, V1_DOCUMENT_TOPICS - {"redundancy"}, LEGACY_TOPICS,
+        TOPICS.keys(), V3_DOCUMENT_TOPICS, V2_DOCUMENT_TOPICS, V1_DOCUMENT_TOPICS,
+        V1_DOCUMENT_TOPICS - {"redundancy"}, LEGACY_TOPICS,
     ):
-        raise ValueError(f"topics 需要完整的检查项 {'、'.join(TOPICS)}，也兼容旧版六项、八项、九项和十项记录")
+        raise ValueError(f"topics 需要完整的检查项 {'、'.join(TOPICS)}，也兼容旧版完整记录")
 
     sections = []
     suggestions = []
@@ -302,15 +309,19 @@ def render_report(record, *, as_json=False):
         if candidates:
             suggestions.extend(["", f"#### {category}", "", *candidates])
 
-    redundancy = []
-    if "redundancy" in topics and (not selected or "redundancy" in selected):
-        redundancy, redundancy_states, reason = redundancy_section(topics["redundancy"], affected["redundancy"])
-        states.update(redundancy_states)
-        answers["redundancy"] = overall_status(redundancy_states, bool(reason)), reason
-    elif not selected:
-        states.add(PENDING)
-        answers["redundancy"] = PENDING, "旧版记录需补查文档冗余"
-        redundancy = ["", "### 文档冗余", "", f"**{PENDING}**　旧版记录未包含文档冗余检查，需补查。"]
+    collection_lines = []
+    for key, label in COLLECTION_TOPICS.items():
+        if selected and key not in selected:
+            continue
+        if key in topics:
+            lines, topic_states, reason = collection_section(key, topics[key], affected[key])
+            collection_lines.extend(lines)
+            states.update(topic_states)
+            answers[key] = overall_status(topic_states, bool(reason)), reason
+        elif not selected:
+            states.add(PENDING)
+            answers[key] = PENDING, f"旧版记录需补查{label}"
+            collection_lines.extend(["", f"### {label}", "", f"**{PENDING}**　旧版记录未包含{label}检查，需补查。"])
 
     if selected.keys() - answers.keys():
         states.add("未查")
@@ -326,7 +337,7 @@ def render_report(record, *, as_json=False):
     ]
     if sections:
         lines.extend(["", "### 按文档类别检查", *sections])
-    lines.extend(redundancy)
+    lines.extend(collection_lines)
     if notes:
         lines.extend(["", "### 未核实的资料", "", *(f"- {note}" for note in notes)])
     if suggestions:

@@ -5,7 +5,7 @@
     "evidence": ["示例项目的一个导出工具，含 export.py、order_source.py、Makefile 和 tests/test_export.py"],
     "focus": "通查本地导出和验证流程"
   },
-  "scope": ["检索示例项目的仓库根、.claude/、docs/ 和 tests/，阅读 README、Claude Code 指引、设计文档、操作手册、Makefile、导出入口、订单读取模块和测试"],
+  "scope": ["检索示例项目的仓库根、.claude/、docs/ 和 tests/，阅读 README、Claude Code 指引、导出设计及历次评审稿、操作手册、Makefile、导出入口、订单读取模块和测试"],
   "unread": [],
   "topics": {
     "purpose": {
@@ -76,6 +76,15 @@
       "detail": "仓库以源码交付，订单导出在本地终端完成。",
       "evidence": ["README.md#项目用途", "README.md#本地开发"]
     },
+    "document_organization": [
+      {
+        "status": "发现问题",
+        "detail": "要查对账采用的交换格式，从 README 的设计入口进入历次评审稿。索引把旧 JSON 提案与已采纳的 CSV 设计都列作「导出方案」，逐篇读到决策章节才能区分。",
+        "evidence": ["README.md#导出方案", "docs/评审/JSON提案.md#候选格式", "docs/导出设计.md#交换格式选型"],
+        "impact": "维护者可能按旧提案调整对账格式。",
+        "placement": "在 README 的「对账交换格式」下链接已采纳的 CSV 设计，将 JSON 提案列为历史评审。"
+      }
+    ],
     "redundancy": [
       {
         "status": "发现问题",

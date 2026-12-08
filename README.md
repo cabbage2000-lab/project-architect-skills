@@ -81,6 +81,7 @@ Choose a prompt that matches what you need to do. In Codex or WorkBuddy, replace
 | Review or add code comments | `/project-architect-skills Add comments to export_orders in src/orders.py explaining the business exceptions and edge cases` |
 | Documentation quality check | `/project-architect-skills Run a documentation quality check` |
 | Check for missing documentation | `/project-architect-skills List the essential documents this project is missing and explain why each should be added` |
+| Check document organization | `/project-architect-skills Check whether a new maintainer can find the current release guide`. When the way existing documents are grouped sends readers to the wrong material, the review suggests how to organize those documents using ICM. |
 | Add documentation with recommendations | `/project-architect-skills Add documentation` |
 | Write a specific guide | `/project-architect-skills Write a local setup guide with steps to start the project and verify it works` |
 | Edit documentation for clarity | `/project-architect-skills Polish the README.md quick start. Keep the commands, links, and prerequisites` |

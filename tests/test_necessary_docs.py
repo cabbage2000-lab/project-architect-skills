@@ -29,6 +29,7 @@ def local_tool():
             "architecture_decision": entry("不适用", "脚本直接转换内置样例，未引入外部依赖或交付契约。", "export.py:12"),
             "verification": entry("范围内未发现", "重放订单样例并核对表头。", "docs/样例.md:4"),
             "deployment": entry("不适用", "源码交付，仅在终端运行。", "docs/交接.md:3"),
+            "document_organization": [entry("范围内未发现", "从交接手册的验证入口能直接找到现行样例。", "docs/交接.md:10")],
             "redundancy": [{
                 "status": "范围内未发现", "detail": "交接手册只链接验收样例，预期表头集中在样例中。",
                 "evidence": ["docs/交接.md:10", "docs/样例.md:4"],
@@ -339,8 +340,62 @@ class NecessaryDocsTests(unittest.TestCase):
                 self.assertEqual(result.stdout, "")
                 self.assertIn(field, result.stderr)
 
+    def test_organization_suggestion_requires_a_confirmed_navigation_problem(self):
+        example = SKILL_DIR / "references/examples/necessary-docs-record.json"
+        record = json.loads(example.read_text(encoding="utf-8"))
+        item = record["topics"]["document_organization"][0]
+        for check in ("document_organization", "必要文档"):
+            with self.subTest(check=check):
+                scope = {"check": check, "unit": "对账资料"}
+                record["selected"] = [scope]
+                result = run_report(record, "--json")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                report = json.loads(result.stdout)
+                self.assertEqual(report["results"], [{**scope, "status": "已查", "verdict": "未通过"}])
+                self.assertIn("建议按 ICM 整理", report["markdown"])
+                self.assertIn(item["placement"], report["markdown"])
+                self.assertIn("、".join(item["evidence"]), report["markdown"])
+
+        record["selected"] = [{"check": "document_organization", "unit": "对账资料"}]
+        record["unread"] = [{"source": "docs/导出设计.md", "reason": "无法访问", "topics": ["document_organization"]}]
+        result = run_report(record, "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["results"][0]["verdict"], "待确认")
+        self.assertNotIn("ICM", report["markdown"])
+        self.assertNotIn(item["placement"], report["markdown"])
+
+        record["unread"] = []
+        item["evidence"] = ["目录盘点：docs/ 含 80 份文档"]
+        result = run_report(record)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("document_organization.evidence", result.stderr)
+        self.assertEqual(result.stdout, "")
+
+    def test_organized_collection_and_old_records_do_not_prompt_for_icm(self):
+        record = local_tool()
+        item = record["topics"]["document_organization"][0]
+        item.update(
+            detail="发布索引按版本列出 80 份手册，从当前发布入口可到达现行回滚步骤。",
+            evidence=["README.md#线上回滚", "docs/发布/v3.md#回滚"],
+        )
+        organized = self.report(record)
+        self.assertIn("**检查结果**　范围内未发现", organized)
+        self.assertNotIn("ICM", organized)
+        del record["topics"]["document_organization"]
+        record["selected"] = [{"check": "必要文档", "unit": "发布"}]
+        previous = run_report(record, "--json")
+        self.assertEqual(previous.returncode, 0, previous.stderr)
+        report = json.loads(previous.stdout)
+        self.assertEqual(report["results"][0]["verdict"], "待确认")
+        self.assertIn("旧版记录未包含文档分类与导航检查", report["markdown"])
+        self.assertNotIn("ICM", report["markdown"])
+        record["selected"] = [{"check": "document_organization", "unit": "发布"}]
+        self.assertIn("**检查结果**　未查", self.report(record))
+
     def test_previous_full_record_marks_adr_pending(self):
         record = local_tool()
+        del record["topics"]["document_organization"]
         del record["topics"]["architecture_decision"]
         record["selected"] = [{"check": "必要文档", "unit": "订单导出"}]
         report = self.report(record)
@@ -350,6 +405,7 @@ class NecessaryDocsTests(unittest.TestCase):
 
     def test_nine_topic_record_reports_agent_instructions_as_pending(self):
         record = local_tool()
+        del record["topics"]["document_organization"]
         del record["topics"]["agent_instructions"]
         del record["topics"]["architecture_decision"]
         record["selected"] = [{"check": "必要文档", "unit": "订单导出"}]
@@ -360,6 +416,7 @@ class NecessaryDocsTests(unittest.TestCase):
 
     def test_old_eight_topic_record_and_missing_focused_result_do_not_claim_coverage(self):
         record = local_tool()
+        del record["topics"]["document_organization"]
         del record["topics"]["agent_instructions"]
         del record["topics"]["architecture_decision"]
         del record["topics"]["redundancy"]
@@ -374,6 +431,7 @@ class NecessaryDocsTests(unittest.TestCase):
 
     def test_legacy_record_marks_new_checks_pending(self):
         record = local_tool()
+        del record["topics"]["document_organization"]
         del record["topics"]["agent_instructions"]
         del record["topics"]["architecture_decision"]
         del record["topics"]["redundancy"]

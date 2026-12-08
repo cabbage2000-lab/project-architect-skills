@@ -117,14 +117,15 @@ class GovernanceReportTests(unittest.TestCase):
         self.assertIn("质检项均不适用", excluded)
 
     def test_specialty_summary_displays_the_name_and_preserves_dispatch_ids(self):
-        record = self.summary_record("通过", "待确认")
+        record = self.summary_record("通过", "待确认", "未通过")
         coverage = record["plan"]["coverage"]
         for rows in (coverage["selected"], coverage["results"], record["summary"]):
-            for row, key in zip(rows, ("cross_entry", "generated_artifact")):
+            for row, key in zip(rows, ("cross_entry", "generated_artifact", "document_organization")):
                 row["check"] = key
         report = self.report(record, "--summary")
         self.assertIn("| 跨入口业务规则一致性 | ✅ 通过 |", report)
         self.assertIn("| 修改源与生成产物同步 | 待确认 |", report)
+        self.assertIn("| 文档分类与导航 | ❌ 未通过 |", report)
         self.assertIn("| cross_entry |", self.report(record))
         for rows in (coverage["selected"], coverage["results"], record["summary"]):
             rows[0]["check"] = "business_rule"

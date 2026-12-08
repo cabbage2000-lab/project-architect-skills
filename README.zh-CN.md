@@ -92,6 +92,7 @@ WorkBuddy 使用 `.codebuddy/` 项目级代码开发配置时，复制到 `.code
 | 检查或补写源码注释 | `/project-architect-skills 给 src/orders.py 的 export_orders 补注释，说明业务例外和边界` |
 | 文档质检 | `/project-architect-skills 文档质检` |
 | 本项目缺失文档检查 | `/project-architect-skills 本项目缺哪些必要文档，列出建议补写项和依据` |
+| 文档分类与导航 | `/project-architect-skills 检查文档分类，看新人能否找到现行发布手册`。已有资料因分类混乱而难以查找时，给出针对这组文档的 ICM 整理建议。 |
 | 补文档，请助手推荐 | `/project-architect-skills 补文档` |
 | 补指定文档 | `/project-architect-skills 补一份本地启动指南，写清启动和验证步骤` |
 | 工程文档去 AI 味 | `/project-architect-skills 润色 README.md 的快速开始，保留命令、链接和适用条件` |

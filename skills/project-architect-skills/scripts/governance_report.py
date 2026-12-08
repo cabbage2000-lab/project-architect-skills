@@ -15,7 +15,7 @@ from behavior_verification import CHECKS as BEHAVIOR_CHECKS
 from directory_structure import GENERATED, GENERATED_LABEL
 from governance_plan import DEFERRED, UNVERIFIED, prepare_plan
 from inspection_coverage import coverage_units
-from necessary_docs import PENDING, required_text, table_row, text_list
+from necessary_docs import COLLECTION_TOPICS, PENDING, required_text, table_row, text_list
 from plan_evidence import check_sources, location_issue
 from report_fields import labeled_fields, records
 from report_publication import REPORT_PATH, managed_body, managed_report, matches, refresh_managed, round_footer
@@ -26,7 +26,7 @@ PASSED = "通过"
 REGRESSION = "发现差异"
 RESOLVED = "已解决"
 CHECK_KINDS = {"structure": "结构", "behavior": "行为", "handover": "交接"}
-SUMMARY_LABELS = {**BEHAVIOR_CHECKS, GENERATED: GENERATED_LABEL}
+SUMMARY_LABELS = {**BEHAVIOR_CHECKS, **COLLECTION_TOPICS, GENERATED: GENERATED_LABEL}
 SUMMARY_STATUSES = {
     "通过": "✅ 通过", "未通过": "❌ 未通过", "待确认": "待确认", "未查": "未查", "不适用": "不适用",
 }
