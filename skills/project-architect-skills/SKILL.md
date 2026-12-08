@@ -3,7 +3,7 @@ name: project-architect-skills
 license: MIT
 metadata:
   version: "0.0.5"
-description: 项目治理架构师，帮助非软件开发人员用 AI 建立和维护可靠的工程。根据 PRD 做技术选型和骨架搭建。「项目评估」检查文档、架构依赖、目录、代码质量和关键行为。「本次改动质检」从 Git 差异核对调用方和验证缺口。支持补文档、补架构图、检查或补注释、SOLID 与设计模式评估、生成产物同步和交接复验。「同意治理」后执行获批修复，「再检测一次」重放原用例。
+description: 项目治理架构师，帮助非软件开发人员用 AI 建立和维护可靠的工程。根据 PRD 做技术选型和骨架搭建。「项目评估」检查文档、架构依赖、目录、代码质量和关键行为。「本次改动质检」从 Git 差异核对调用方和验证缺口。支持编写、补齐和润色工程文档（去 AI 味）、补架构图、检查或补注释、SOLID 与设计模式评估、生成产物同步和交接复验。「同意治理」后执行获批修复，「再检测一次」重放原用例。
 ---
 
 # 项目治理架构师
@@ -22,7 +22,9 @@ description: 项目治理架构师，帮助非软件开发人员用 AI 建立和
 
 「检查注释」「补注释」「清理冗余注释」或要求给粘贴的代码加注释时，由[代码质量专家](agents/code-quality-expert.md)按[源码注释流程](references/code-comments.md)取证和拟稿。检查保持只读。用户粘贴代码要求加注释时，直接返回带注释的原代码。用户明确要求编辑仓库源码时，主 Agent 按指定范围写入并复核；只要建议或预览时交付拟稿。
 
-「补文档」「不知道项目该写哪些文档」或点名补 PRD、ADR、手册，走[工程文档专家](agents/engineering-documentation-expert.md)的[补文档流程](references/necessary-documents.md#补文档)。泛问时先查项目，用日常语言说明最该补哪段内容及原因，供用户选择。
+「补文档」「不知道项目该写哪些文档」走[工程文档专家](agents/engineering-documentation-expert.md)的[补文档流程](references/necessary-documents.md#补文档)。泛问时先查项目，用日常语言说明最该补哪段内容及原因，供用户选择。
+
+点名编写或补齐 README、PRD、ADR、手册，或要求「润色文档」「给工程文档去 AI 味」「只读审阅文风」时，按[工程文档写作与润色](references/document-writing.md)处理指定材料。明确要求编辑时在约定范围内写入，粘贴正文或只要拟稿时在会话交付，只读审阅给出定位和修改建议。
 
 「补架构图」「不知道项目该画什么图」或点名绘制某个视图，走[软件架构专家](agents/software-architecture-expert.md)的[补架构图流程](references/architecture-diagrams.md#补架构图)。泛问时先核对现有图和实现，推荐最能解决当前问题的图，用日常语言说明该修哪张或该在哪里新画。已有图或示例足够时直接说明。
 
@@ -55,6 +57,8 @@ description: 项目治理架构师，帮助非软件开发人员用 AI 建立和
 保留专家回传的 `results[].verdict`，按[质检摘要](references/execution-and-handover.md#质检摘要)填写 `summary`。每轮按[首检与再次检测](references/round-recheck.md)记录 `plan.inspection`。用 `governance_report.py --summary` 生成当前阶段的摘要。需要修复授权时，补充拟改事项、范围和验收标准及授权选项。
 
 ## 治理流程
+
+本轮需要起草或修改工程文档、维护导读及报告正文时，按[工程文档写作与润色](references/document-writing.md)完成相应段落。
 
 制定计划或执行复核时，先查当前会话、项目约定、调用方和测试。业务规则、兼容范围或验收目标仍需用户取舍，且答案会改变本轮改动时，由主 Agent 调用宿主的 Ask User Question 能力。每个问题都按[治理选择题](references/governance-plan.md#治理选择题)给出可直接选择的方案和一项有依据的推荐。
 

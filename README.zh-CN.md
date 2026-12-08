@@ -94,6 +94,7 @@ WorkBuddy 使用 `.codebuddy/` 项目级代码开发配置时，复制到 `.code
 | 本项目缺失文档检查 | `/project-architect-skills 本项目缺哪些必要文档，列出建议补写项和依据` |
 | 补文档，请助手推荐 | `/project-architect-skills 补文档` |
 | 补指定文档 | `/project-architect-skills 补一份本地启动指南，写清启动和验证步骤` |
+| 工程文档去 AI 味 | `/project-architect-skills 润色 README.md 的快速开始，保留命令、链接和适用条件` |
 | 架构图质检 | `/project-architect-skills 架构图质检` |
 | 本项目缺失架构图检查 | `/project-architect-skills 本项目缺哪些必要架构图，列出建议补画的图和依据` |
 | 补架构图，请助手推荐 | `/project-architect-skills 补架构图` |
@@ -104,6 +105,8 @@ WorkBuddy 使用 `.codebuddy/` 项目级代码开发配置时，复制到 `.code
 开工方案会列出 PRD 和仓库约束、查过的官方资料、技术选型理由、目录树及第一个验收样例。在同一会话回复「按这个方案开工」，助手会建立骨架并实跑。已有工程沿用现有入口和测试约定。[根据 PRD 开工](skills/project-architect-skills/references/project-kickoff.md)
 
 只说「补文档」就可以。助手会先看项目，指出谁在哪一步会遇到困难、最值得补哪段、写在哪里。小工具可能只需在 README 加一行预期输出。如果买家和客服取消订单的规则不同，团队又需要一起验收，助手会说明该补现有章节，还是单独写一份产品需求文档（PRD）。你选定后再写入，已有说明够用时会直接告诉你。[七类文档分别在什么情况下推荐](skills/project-architect-skills/references/necessary-documents.md#补文档)
+
+写新说明时，助手从实际入口核对操作和预期结果，交付前会直接润色。也可以指定已有文档，精简套话和重复内容，保留事实、适用条件、验证状态及文档引用。只想先看建议，可以说「只读审阅文风」。[工程文档写作与润色](skills/project-architect-skills/references/document-writing.md)
 
 只说「补架构图」也可以。比如，同事知道去哪里点「导出」，却不清楚提交后谁生成文件，助手会先核对入口、后台任务和已有图，再建议是否画出这段先后顺序。如果只是原图漏了一个环节，会指出该改哪张图、哪条线。你选定后再画，已有材料够用时会说明原因。[架构图分别在什么情况下推荐](skills/project-architect-skills/references/architecture-diagrams.md#补架构图)
 

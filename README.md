@@ -83,6 +83,7 @@ Choose a prompt that matches what you need to do. In Codex or WorkBuddy, replace
 | Check for missing documentation | `/project-architect-skills List the essential documents this project is missing and explain why each should be added` |
 | Add documentation with recommendations | `/project-architect-skills Add documentation` |
 | Write a specific guide | `/project-architect-skills Write a local setup guide with steps to start the project and verify it works` |
+| Edit documentation for clarity | `/project-architect-skills Polish the README.md quick start. Keep the commands, links, and prerequisites` |
 | Architecture diagram quality check | `/project-architect-skills Run an architecture diagram quality check` |
 | Check for missing architecture diagrams | `/project-architect-skills List the essential architecture diagrams this project is missing and explain why each should be added` |
 | Get diagram recommendations | `/project-architect-skills Add architecture diagrams` |
@@ -93,6 +94,8 @@ Choose a prompt that matches what you need to do. In Codex or WorkBuddy, replace
 The kickoff plan connects the PRD and repository constraints to consulted sources, stack choices, a directory tree, and the first acceptance example. Reply “Build it from this plan” to create and verify the skeleton using the project's startup and test conventions. [PRD kickoff workflow](skills/project-architect-skills/references/project-kickoff.md)
 
 Just ask to “Add documentation.” The assistant checks where someone would get stuck, explains which addition would help most, and suggests where to put it. A small tool might need one line in the README showing the expected output. If buyers and support staff follow different order cancellation rules, the assistant checks whether those rules belong in an existing guide or need a product requirements document for review. It writes the additions you choose and tells you when the existing guides already cover the task. [When the skill recommends each of the seven document types](skills/project-architect-skills/references/necessary-documents.md#补文档)
+
+When writing new instructions, the assistant checks the steps and expected results against the project's actual entry point and edits the draft for clarity before delivery. You can also ask it to trim filler and repetition in an existing document while preserving facts, conditions, verification status, and document references. Ask for a read-only style review to get suggestions in the conversation. [Writing and editing engineering documentation](skills/project-architect-skills/references/document-writing.md)
 
 You can also ask to “Add architecture diagrams.” If colleagues know how to request an export but cannot tell when the file is ready, the assistant traces the request and checks existing diagrams before recommending a view of the handoff. If an existing diagram only needs a corrected arrow, it identifies that edit. It draws the changes you choose or explains why the existing material is sufficient. [When the skill recommends each diagram type](skills/project-architect-skills/references/architecture-diagrams.md#补架构图)
 
