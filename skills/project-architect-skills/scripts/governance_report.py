@@ -313,11 +313,13 @@ def delivery(record, *, summary_only=False):
         initial = inspection_summary(record, conclusion=not (current or executed))
     state = None
     front = initial
+    replay = guide_replay(record, Path.cwd()) if (current or executed) and "guide_replay" in record else None
     if current:
         if executed and final is None:
             raise ValueError("final_check 缺少最终工作区复检，请记录实测或待验证原因")
         repeat = plan.get("previous") is not None
-        front, state = round_result(plan, final, reviews, show_cases=executed or repeat or not initial)
+        front, state = round_result(plan, final, reviews, show_cases=executed or repeat or not initial,
+                                    replay_ok=replay is None or replay[0] == PASSED)
         if final is not None:
             passed &= {case["target"] for case in state["cases"] if case["result"] == PASSED}
         elif initial and not repeat:
@@ -326,8 +328,8 @@ def delivery(record, *, summary_only=False):
         raise ValueError("final_check 需要有初检用例的 plan.inspection")
     elif executed:
         front = f"本轮逐项验收通过 {len(passed)} 项，共 {len(reviews)} 项。缺少最终工作区复检记录，交付状态待验证。"
-    if (current or executed) and "guide_replay" in record:
-        status, detail, _ = guide_replay(record, Path.cwd())
+    if replay is not None:
+        status, detail, _ = replay
         front += f"\n\n维护导读独立复验{status}（{detail}）。"
     history = "## 初检结果\n\n" + initial if initial and (executed or (current and plan.get("previous"))) else ""
     return Delivery(front, history, plan_text, review, passed, state)

@@ -216,6 +216,30 @@ class RoundRecheckTests(unittest.TestCase):
         del final["cases"][0]["repair_evidence"]
         self.assertIn("收尾发现差异，来源待确认", self.report(record, "--summary"))
 
+    def test_guide_replay_limits_clean_conclusion_in_current_round(self):
+        record = self.record(self.plan(self.measure(), mode="inspect")["plan"])
+        record["guide"] = [{"task": "调整客户列", "entry": "orders.py", "callers": "订单下载",
+                            "evidence": ["orders.py"], "checks": ["运行下载并核对表头。"]}]
+        replay = {"task": "调整金额列", "guide_task": "调整客户列", "status": "待确认",
+                  "reason": "接手者尚未重放"}
+        record["guide_replay"] = replay
+        for status in ("待确认", "未通过"):
+            if status == "未通过":
+                replay.update(status=status, reason="误改归档表头", reviewer="独立接手者", independent=True,
+                              operation="执行归档命令", observed="旧表头有变化", evidence=["archive.py"])
+            for final in (False, True):
+                with self.subTest(status=status, final=final):
+                    if final:
+                        record["final_check"] = {"workspace": self.workspace(), "cases": self.measure()}
+                    else:
+                        record.pop("final_check", None)
+                    summary = self.report(record, "--summary")
+                    self.assertIn("维护导读独立复验" + status, summary)
+                    self.assertIn(replay["reason"], summary)
+                    self.assertNotIn("暂无需要修复的问题", summary)
+        del record["guide_replay"]
+        self.assertIn("本轮暂无需要修复的问题", self.report(record, "--summary"))
+
     def test_legacy_and_manual_history_never_claims_a_verified_final_state(self):
         record = self.first_round()
         del record["plan"]["inspection"], record["final_check"]

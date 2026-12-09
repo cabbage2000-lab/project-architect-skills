@@ -272,13 +272,13 @@ def decision_for(case, baseline, status, review, deferred):
     return "需修复"
 
 
-def round_summary(counts, scope, limits, lines, heading):
+def round_summary(counts, scope, limits, lines, heading, *, replay_ok):
     open_states = ("需修复", "未修好", DEFERRED, "待确认", UNKNOWN, "未复检")
     labels = ("已修复", "上轮修复仍通过", *open_states, OPTIONAL)
     counts_text = "，".join(f"{label} {counts[label]} 项" for label in labels if counts[label])
     if not counts_text:
         counts_text = "已核对的用例均通过" if counts[PASS] else "本轮没有可判定的用例"
-    if (counts[PASS] or counts["已修复"]) and not limits and not any(counts[label] for label in open_states):
+    if (counts[PASS] or counts["已修复"]) and replay_ok and not limits and not any(counts[label] for label in open_states):
         counts_text += "。本轮暂无需要修复的问题"
     summary = [f"{heading}（{scope}）。{counts_text}。"]
     if limits:
@@ -342,7 +342,7 @@ def unchecked_rows(carried, selected, results):
     return lines
 
 
-def round_result(plan, final=None, reviews=(), *, show_cases=True):
+def round_result(plan, final=None, reviews=(), *, show_cases=True, replay_ok=True):
     inspection = plan["inspection"]
     initial = observations(inspection, "inspection")
     cases = initial if final is None else observations(final, "final_check", initial)
@@ -410,7 +410,7 @@ def round_result(plan, final=None, reviews=(), *, show_cases=True):
         state["initial_files"] = sorted(set(initial_files))
     if coverage != plan["coverage"]:
         state["initial_coverage"] = plan["coverage"]
-    summary = round_summary(counts, scope, limits, lines, heading)
+    summary = round_summary(counts, scope, limits, lines, heading, replay_ok=replay_ok)
     if not previous and plan.get("previous_unavailable"):
         summary += "\n\n现有报告缺少可比较的上轮记录，本轮建立基线。"
     return summary, state
