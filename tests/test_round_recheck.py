@@ -248,6 +248,25 @@ class RoundRecheckTests(unittest.TestCase):
             self.assertIn("验收文件在取证后已变化", self.report(record, output, ok=False))
         self.assertFalse((self.root / REPORT).exists())
 
+    def test_final_snapshot_keeps_initial_files_and_allows_new_consumers(self):
+        record = self.first_round()
+        final = record["final_check"]
+        def snapshot(files):
+            return json.loads(self.cli("governance_plan.py", "--workspace", *files, "--json"))
+
+        final.update(snapshot(["orders.py"]))
+        self.reconcile.write_text(self.broken, encoding="utf-8")
+        self.assertEqual(self.measure()[1]["result"], "未通过")
+        for mode in ("--summary", "--state", "--write"):
+            self.assertIn("reconcile.py", self.report(record, mode, ok=False))
+        self.assertFalse((self.root / REPORT).exists())
+        self.reconcile.write_text(self.correct, encoding="utf-8")
+        final.update(snapshot([*INPUTS, "archive.py"]))
+        state = json.loads(self.report(record, "--state"))
+        self.assertEqual(set(state["files"]), {*INPUTS, "archive.py"})
+        final["workspace"] = "工作区说明"
+        self.assertIn("签名", self.report(record, "--write", ok=False))
+
     def test_deferred_decision_survives_an_intervening_unavailable_sample(self):
         self.reconcile.write_text(self.broken, encoding="utf-8")
         cases = self.measure()

@@ -346,6 +346,14 @@ def round_result(plan, final=None, reviews=(), *, show_cases=True):
     inspection = plan["inspection"]
     initial = observations(inspection, "inspection")
     cases = initial if final is None else observations(final, "final_check", initial)
+    if final is not None and inspection.get("files"):
+        initial_files = {Path(name) for name in inspection["files"]}
+        final_files = {Path(name) for name in final.get("files", inspection["files"])}
+        missing = sorted(str(name) for name in initial_files - final_files)
+        if missing:
+            raise ValueError("final_check.files 遗漏初检验收文件：" + "、".join(missing))
+        if inspection["workspace"].startswith("sha256:") and not final["workspace"].startswith("sha256:"):
+            raise ValueError("final_check.workspace 需要沿用初检的内容签名")
     coverage = plan["coverage"]
     if final is not None:
         coverage = delivery_coverage(coverage, cases, final)

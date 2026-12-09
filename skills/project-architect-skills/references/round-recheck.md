@@ -29,7 +29,7 @@
 ```
 
 - `check` 和 `unit` 取自派发清单。`result` 使用「通过」「未通过」「待验证」。缺少访问权限、样本或前置条件时，在 `observed` 写明原因。一个范围内的多项失败须逐项登记。所有选定范围均未查或不适用时，`cases` 可以是空数组。
-- 在初检和最终验收实际运行时记录各自的 `workspace`。在目标仓库运行 `python3 -B <Skill>/scripts/governance_plan.py --workspace orders.py reconcile.py order_csv.py --json`，将返回的 `workspace`、`files` 一起放入记录。列出影响行为的源码、调用方、配置和样本，包含未提交、新增或已删除的文件。两次按同一组路径取签名。因新增调用方扩大清单时，交付记录保留两组路径。新会话可直接按 `--previous` 返回的 `files` 复算。历史重放还需要可取得的提交或隔离副本，只有签名时保留来源上的不确定性。
+- 在初检和最终验收实际运行时记录各自的 `workspace`。在目标仓库运行 `python3 -B <Skill>/scripts/governance_plan.py --workspace orders.py reconcile.py order_csv.py --json`，将返回的 `workspace`、`files` 一起放入记录。列出影响行为的源码、调用方、配置和样本，包含未提交、新增或已删除的文件。两次按同一组路径取签名。收尾清单可以增加调用方，须保留每个初检路径和内容签名。已删除或改名的旧路径也参与计算。新会话可直接按 `--previous` 返回的 `files` 复算。历史重放还需要可取得的提交或隔离副本，只有签名时保留来源上的不确定性。
 - 候选的 `target` 对应失败或受阻的用例。「可选优化」可以只保留候选。计划脚本自动跳过已经通过的用例，延续仍然失败的暂缓事项。用户明确要求本轮重新处理暂缓项时，对该候选提供 `resume: true` 并按现有授权流程执行。
 - 使用文件清单和内容签名时，生成计划、交付当前摘要或保存报告会复算签名。相关文件在取证后有新编辑时，重跑受影响的用例并更新记录。历史证据仍可通过完整报告查看。
 - 用 `governance_plan.py --preview --json` 取得已校验的 `plan`，一直复用到本轮交付。脚本在这一步固定上轮记录和报告版本。只读核对使用 `inspect`。没有保存历史的会话可把上次 `governance_report.py --state` 的 JSON 作为 `plan.previous` 传入。首次运行或只有旧格式、人工报告时，从当前证据建立基线。
