@@ -13,6 +13,20 @@ python3 -B docs/examples/order-handover/verify.py docs/examples/order-handover/p
 
 下载与归档各有两笔订单，对账只有已结算的 A1。交接说明会同时显示原型运行通过、可测试性未通过，以及安全和正式分发条件待确认。供观察员使用的验收脚本位于交接目录外，接手者在 `project/` 内运行 `python3 -B -m unittest discover -v` 会发现 0 项测试。真人演练时观察员留存示例记录，只向参与者提供当前题目要求的材料。
 
+## 在接手副本补一条对账回归
+
+从 Skill 仓库根目录另开一份副本。先看交接时的测试基线，再加入研发日常运行的用例。
+
+```sh
+receiver=$(mktemp -d)
+cp -R docs/examples/order-handover/project/. "$receiver/"
+(cd "$receiver" && python3 -B -m unittest discover -v)
+cp docs/examples/order-handover/regression/test_reconcile.py "$receiver/"
+(cd "$receiver" && python3 -B -m unittest discover -v)
+```
+
+首次显示 `Ran 0 tests`。补齐后显示 `Ran 1 test` 和 `OK`。只在这份副本里把 `reconcile.py` 中的筛选条件改成 `!= "settled"`，重跑最后一条命令，应退出 1 并在断言差异中看到 A2。恢复 `== "settled"` 后再次通过。交接记录里的可测试性据此重新判定，并对最新工作区取签名。独立试点仍从下面的原始基线开始。
+
 ## 准备与验收
 
 在本 Skill 仓库根目录运行。每人每题都用一份新的副本和新会话，记录相同的基线树标识。
