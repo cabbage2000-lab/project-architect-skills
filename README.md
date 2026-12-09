@@ -6,47 +6,19 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-Keep your codebase under control and easy to maintain as your AI-assisted development (vibe coding) project grows more complex.
-
-Project Architect is a skill for **Codex, Claude Code, and WorkBuddy**. It checks documentation, architecture diagrams, repository layout, code quality, and the behavior of a representative user entry point. Before a handover or a change, it helps you find where to start, which callers depend on the current behavior, and how to verify the result.
-
-## How it works
-
-Project quality checks answer five engineering questions: can maintainers follow the instructions, understand dependencies, find files in the right place, change the code safely, and verify that the feature works? Each reviewer gathers evidence from source code, documentation, configuration, and tests. The main agent combines the findings; Python scripts validate the records and generate the results.
-
-| Quality check | Reviewer | What it checks | Why it matters |
-| --- | --- | --- | --- |
-| Essential documentation | Engineering documentation expert | Missing or repeated instructions, broken references, and runnable setup and verification steps | Gives maintainers and AI a reliable starting point and reduces mistakes caused by outdated or conflicting instructions. |
-| Architecture diagrams and dependencies | Software architecture expert | Diagram relationships against source code, dependency direction, and agreed layer boundaries | Identifies affected modules and callers so a change does not overlook dependencies or violate the project's architecture. |
-| Repository structure | Repository structure expert | Directory rules, file ownership, and the effects of moving files on imports, builds, and test discovery | Keeps files discoverable by both people and tools, including tests that could otherwise be silently skipped. |
-| Code quality | Code quality expert | Method smells, module responsibilities, and evidence-backed refactoring opportunities | Exposes tangled responsibilities, complex branches, and repeated rules that make changes harder and regressions more likely. |
-| Behavior verification | Behavior verification expert | Samples through a real entry point, business rules, and regression assertions | Confirms that the feature works as agreed and that the normal tests can catch a regression in that behavior. |
-
-The checks complement one another. For example, the structure reviewer can locate a test outside the discovery directory, while the behavior reviewer confirms which test the normal command misses. The main agent combines these observations into one repair item and retains both sources of evidence.
-
-The behavior reviewer can compare the same rule across entry points, replay a data migration and recovery, exercise concurrent writes, verify access boundaries, or diagnose a controlled failure. The structure reviewer can rebuild a generated artifact and check what its consumer receives. At handover, a fresh documentation reviewer or the recipient can use the guide to locate a related change and run a check that would catch a regression.
-
-![Project quality checks, repair planning and approval, execution and verification, and maintenance handover.](docs/diagrams/product-functional-architecture.en.png)
-
-[Editable diagram](docs/diagrams/product-functional-architecture.en.drawio) · [Full workflow](skills/project-architect-skills/SKILL.md#治理流程)
-
-A full quality check covers all five areas. A focused request checks the relevant modules or entry points. Inspection and planning stay read-only. The assistant gives the scope and acceptance criteria for proposed changes, verifies each approved repair, and reruns the agreed checks once the changes are together in the final worktree.
+Check a project’s engineering quality and fill gaps in its handoff documentation. Product and engineering teams at small and midsize companies can review a prototype before handoff, and people building software on their own with AI can check what a change affects before committing it.
 
 ## Quick start
 
-**1. Install the skill.** Open the project you want to inspect and give your coding assistant this prompt.
+Open the project in Codex, Claude Code, or WorkBuddy and ask your assistant to install the skill.
 
 > Install the project-architect-skills skill from https://github.com/cabbage2000-lab/project-architect-skills in the current project.
 
-**2. Run a project quality check.** Start a new conversation in the same project. In Claude Code, enter this command.
+Start a new conversation in the same project and try a read-only check.
 
-```text
-/project-architect-skills Run a full project quality check
-```
+> Use project-architect-skills to run a full project quality check before my teammate takes over. What fails to run? Which handoff instructions are missing? Point me to the files.
 
-The Chinese prompt is `/project-architect-skills 项目质检`. In Codex or WorkBuddy, say “Use project-architect-skills to run a full project quality check.”
-
-The first pass is read-only. The behavior reviewer follows one user entry point through a minimal run, a documented business rule, and the relevant test assertions. The summary names the entry points checked and distinguishes confirmed defects, deferred work, missing evidence, and optional improvements. Reply “Apply the proposed fixes” or `同意治理` to approve the plan. You can also name just the items you want fixed. After the repairs, the assistant reruns the original examples and affected callers in the final worktree.
+In Claude Code, start the same request with `/project-architect-skills`. A check reports findings and their evidence. To edit a file, ask for the change directly, such as “Add the missing startup steps to the README.”
 
 <details>
 <summary>Project-level installation paths</summary>
@@ -65,64 +37,76 @@ For a WorkBuddy project using `.codebuddy/` configuration, copy the skill into `
 
 ## Usage examples
 
-Choose a prompt that matches what you need to do. In Codex or WorkBuddy, replace the leading `/project-architect-skills` with `Use project-architect-skills to`.
+### Check a project or a change
 
-| When to use it | Claude Code prompt |
-| --- | --- |
-| Plan a project from a PRD | `/project-architect-skills Research a stack and project layout for docs/PRD.md and give me the plan only` |
-| Build a runnable skeleton | `/project-architect-skills Initialize the project from docs/PRD.md. Research best practices first, then build the skeleton and run the first acceptance example` |
-| Full project quality check | `/project-architect-skills Run a full project quality check` |
-| Behavior verification | `/project-architect-skills Run the README quick-start example and check whether the normal test suite would catch an incorrect result` |
-| Compare entry points | `/project-architect-skills Find two entry points that share a documented rule and check their results with the same input` |
-| Generated artifacts | `/project-architect-skills Verify that the SDK customers install matches the current API definition` |
-| Independent handover | `/project-architect-skills Independently verify that a maintainer can use the export guide to check a column rename` |
-| Pre-commit change check | `/project-architect-skills Check my uncommitted changes for affected callers, outdated docs, and missing tests` |
-| Review a commit range | `/project-architect-skills Check the changes in main...feature` |
-| Review or add code comments | `/project-architect-skills Add comments to export_orders in src/orders.py explaining the business exceptions and edge cases` |
-| Documentation quality check | `/project-architect-skills Run a documentation quality check` |
-| Check for missing documentation | `/project-architect-skills List the essential documents this project is missing and explain why each should be added` |
-| Check document organization | `/project-architect-skills Check whether a new maintainer can find the current release guide`. When the way existing documents are grouped sends readers to the wrong material, the review suggests how to organize those documents using ICM. |
-| Add documentation with recommendations | `/project-architect-skills Add documentation` |
-| Write a specific guide | `/project-architect-skills Write a local setup guide with steps to start the project and verify it works` |
-| Edit documentation for clarity | `/project-architect-skills Polish the README.md quick start. Keep the commands, links, and prerequisites` |
-| Architecture diagram quality check | `/project-architect-skills Run an architecture diagram quality check` |
-| Check for missing architecture diagrams | `/project-architect-skills List the essential architecture diagrams this project is missing and explain why each should be added` |
-| Get diagram recommendations | `/project-architect-skills Add architecture diagrams` |
-| Draw a specific diagram | `/project-architect-skills Use the source code to draw an architecture diagram showing the main modules and how they call one another` |
-| Project structure check | `/project-architect-skills Run a project structure check` |
-| Refactoring review | `/project-architect-skills Identify code worth refactoring, explain why, and suggest how to verify the changes` |
+<a name="hand-a-working-prototype-to-engineering"></a>
+<a name="decide-what-to-fix-in-a-growing-project"></a>
 
-The kickoff plan connects the PRD and repository constraints to consulted sources, stack choices, a directory tree, and the first acceptance example. Reply “Build it from this plan” to create and verify the skeleton using the project's startup and test conventions. [PRD kickoff workflow](skills/project-architect-skills/references/project-kickoff.md)
+#### Before handing a prototype to engineering
 
-Just ask to “Add documentation.” The assistant checks where someone would get stuck, explains which addition would help most, and suggests where to put it. A small tool might need one line in the README showing the expected output. If buyers and support staff follow different order cancellation rules, the assistant checks whether those rules belong in an existing guide or need a product requirements document for review. It writes the additions you choose and tells you when the existing guides already cover the task. [When the skill recommends each of the seven document types](skills/project-architect-skills/references/necessary-documents.md#补文档)
+> Engineering takes over this prototype next week. Run a full project check. Where would a new maintainer get stuck starting, changing, or testing it? Put the biggest obstacles first.
 
-When writing new instructions, the assistant checks the steps and expected results against the project's actual entry point and edits the draft for clarity before delivery. You can also ask it to trim filler and repetition in an existing document while preserving facts, conditions, verification status, and document references. Ask for a read-only style review to get suggestions in the conversation. [Writing and editing engineering documentation](skills/project-architect-skills/references/document-writing.md)
+<a name="check-an-ai-generated-change-before-committing"></a>
 
-You can also ask to “Add architecture diagrams.” If colleagues know how to request an export but cannot tell when the file is ready, the assistant traces the request and checks existing diagrams before recommending a view of the handoff. If an existing diagram only needs a corrected arrow, it identifies that edit. It draws the changes you choose or explains why the existing material is sufficient. [When the skill recommends each diagram type](skills/project-architect-skills/references/architecture-diagrams.md#补架构图)
+#### Before committing a change
 
-A change check reviews staged, unstaged, and non-ignored untracked files in read-only mode. It reports what behavior changed, which consumers or instructions are affected, and what still needs verification. Use `A..B` to compare two committed snapshots or `A...B` to review changes from the common ancestor to B.
+> I asked AI to rename a column in a downloadable file. Check what this change affects, especially features that read the file, their tests, and the usage instructions.
 
-Ask to “Review the comments in my current changes” for read-only suggestions. When you paste code and ask for comments, the assistant returns the original code with comments and preserves its formatting and structure. When you ask it to annotate a repository file, it writes the comments and reviews the diff. [Source comment workflow](skills/project-architect-skills/references/code-comments.md)
+### Fill gaps in handoff documentation
 
-## Project background
+#### Find out which documents are missing
 
-As AI coding tools become widely available, anyone can write code, and projects can quickly move from an idea to active development. As a project goes through more iterations and its codebase grows, AI starts to struggle. For complex features, AI often needs several rounds of clarifying questions to understand the context, and the logic or implementation can easily drift from the original intent.
+> Follow the instructions as if you were taking over this repository. Where do you get stuck? Tell me which document and section to update first.
 
-AI rarely takes the initiative to maintain a project's architecture. It seldom refactors code, revisits architectural decisions, cleans up code smells, or checks for missing documentation and references on its own. These repetitive, time-consuming engineering tasks often become bottlenecks as a project evolves. Given clear instructions, AI can handle them well.
+<a name="help-a-teammate-follow-the-readme"></a>
 
-Software professionals build these engineering and architecture skills on a strong foundation in computer engineering. Developers without that background may find it hard to do this work on their own. This project helps bridge that gap by giving AI a structured way to carry out these tasks, so vibe coding stays smooth and efficient as projects grow.
+#### Add startup and test instructions
+
+> Try the README from scratch, then fill in the quick start. What do I install first? Which commands start the project and run its tests? What should I see when they work?
+
+#### Add an architecture diagram
+
+> I need to change the export feature. Trace the code from the request to the file it produces, draw the calls between modules, and put the diagram in the developer guide.
+
+#### Write a deployment and operations guide
+
+> A teammate will handle releases for this service. Use the existing configuration to document how to deploy it, check that it is healthy, and roll back a failed release. Mark any steps you could not verify.
+
+You can also ask for product requirements, an API or data format description, or the reasoning behind an architecture decision. [When to add each type of handoff document](skills/project-architect-skills/references/necessary-documents.md#补文档)
+
+<a name="what-you-get-when-taking-over-or-returning-to-a-project"></a>
+<a name="how-it-works"></a>
 
 ## Reading the report
 
-The first inspection names the problem and its scope, such as a README startup command pointing to a deleted file. After a repair, the report opens with the final verification results. The original findings and individual repair records are available in the detailed report.
+In the order sample, the download, reconciliation, and archive commands all run. Reconciliation correctly exports only settled orders. Yet running `python3 -B -m unittest discover -v` in the directory handed to engineering reports `Ran 0 tests`. A good first fix is a test that fails if a cancelled order appears in the reconciliation export. [Reproduce the order sample](docs/examples/order-handover/README.md#看一份可重放的工程交接)
 
-Ask “Check again” in the same project to replay the previous cases. A working fix stays closed. A recurring failure reopens the original item, and deferred work keeps its status. The report identifies newly covered entry points and gives the evidence for defects missed in the first pass or introduced during repair. When the earlier version cannot be checked, the origin remains unconfirmed. [Verification and comparison rules](skills/project-architect-skills/references/round-recheck.md)
+Ask “Which command or file shows the problem?” to see the evidence. Ask “Check again” to replay the previous cases. If a finding depends on unavailable material or a missing runtime, the report marks it as pending confirmation. [Report statuses and delivery](skills/project-architect-skills/references/execution-and-handover.md#质检摘要) · [Repeat checks](skills/project-architect-skills/references/round-recheck.md)
 
-The report uses `待确认` (needs confirmation) when evidence is missing. For example, if a test manual is inaccessible, the report identifies the steps that still need checking. When Git rules exclude confidential documents or diagrams from the checkout, their delivery check is marked `不适用` (not applicable). Verified errors in public instructions still appear as findings.
+<a name="start-a-project-from-a-requirements-document"></a>
+<a name="turn-a-successful-demo-into-a-regression-test"></a>
 
-Ask “Show the detailed report” to expand the evidence, or “Save this report” to keep the complete report. The assistant also saves the report by default after approved repairs. When saving succeeds, the reply includes the path `docs/project-architect-report.md`. If a manually maintained report already exists there, the assistant preserves it. If saving is unavailable, the assistant shares a summary in the conversation, where you can also ask for the full report. [Example from an earlier documentation review](docs/examples/necessary-docs-report.md)
+## More uses
+
+Calling the skill without arguments prepares an engineering handoff. It covers how to reproduce the prototype, where to make changes, and open questions about security, testing, deployment, and operations. [Engineering handoff workflow](skills/project-architect-skills/references/engineering-handoff.md)
+
+If you only have a requirements document, ask for a project kickoff plan. If a feature already works, you can ask for a regression test that will catch a change in its behavior. [Start from a PRD](skills/project-architect-skills/references/project-kickoff.md) · [Add a regression test](skills/project-architect-skills/agents/behavior-verification-expert.md#补关键回归用例)
+
+<details>
+<summary>What a full check covers</summary>
+
+A full check covers documentation, architecture, repository layout, code quality, and key behavior. Reviewers use the source, configuration, documents, and observed results as evidence. [Reviewer responsibilities](skills/project-architect-skills/SKILL.md#质检分工与回传) · [Product requirements](docs/project-architect-skills-PRD-v0.4.md)
+
+![Engineering handoff and project review workflows](docs/diagrams/engineering-handoff.png)
+
+[Editable diagram](docs/diagrams/engineering-handoff.drawio)
+
+</details>
 
 ## Testing
+
+<details>
+<summary>Developer checks and manual walkthroughs</summary>
 
 Run the test suite from the root of this repository. The complete suite requires Python 3.10 or later and Git on your `PATH`. The Python code uses the standard library.
 
@@ -204,7 +188,7 @@ git -C "$governance_project" -c user.name=Fixture -c user.email=fixture@example.
 printf '%s\n' "$governance_project"
 ```
 
-Open the printed path in a writable Codex session and enter `project-architect-skills`. When the host supports subagents, check that all five reviewers load their definitions and return findings before the plan appears. The plan should identify `README.md` and `test_names.py`. At this point, `git status --short` in the temporary project should produce no output.
+Open the printed path in a writable Codex session and enter `Use project-architect-skills to run a full project quality check`. When the host supports subagents, check that all five reviewers load their definitions and return findings before the plan appears. The plan should identify `README.md` and `test_names.py`. At this point, `git status --short` in the temporary project should produce no output.
 
 Approve the two repairs in the same conversation. Verify each result in the temporary project.
 
@@ -214,6 +198,8 @@ Approve the two repairs in the same conversation. Verify each result in the temp
 - Run the check again in a fresh conversation. Both repairs should pass the replay. Restore one of the original mistakes in the temporary sample and run it once more to see the original item reopen.
 
 To check the decline path, create a fresh fixture and decline the proposed repairs. The session should deliver the findings and recommendations, and `git status --short` should still produce no output.
+
+</details>
 
 </details>
 

@@ -1,0 +1,53 @@
+{
+  "handoff": {
+    "prototype": "订单导出原型供下载、对账和历史归档使用。下载包含所有订单，对账只包含已结算订单，旧系统继续读取原归档字段。",
+    "scope": "本次交接本地 Python 命令及仓库内置的两笔样例订单。实际试用人数、真实数据接入方式与正式分发渠道待产品和研发确认。",
+    "run": {
+      "status": "通过",
+      "operation": "在样板项目根目录用 Python 3 运行\n\n```sh\npython3 -B orders.py\npython3 -B reconcile.py\npython3 -B archive.py\n```",
+      "expected": "下载和归档均含 A1、A2，对账只含 A1。三个入口的客户名 Lin, Mei 都应保留在一个 CSV 字段。",
+      "observed": "三个命令都退出 0。下载和归档各有两条数据，对账只有 A1，客户字段输出为 \"Lin, Mei\"。",
+      "evidence": ["README.md", "orders.py", "reconcile.py", "archive.py"]
+    },
+    "quality": {
+      "maintainability": {
+        "status": "通过",
+        "detail": "已定位当前格式的两个调用方和旧格式的独立写出位置，可判断修改表头的影响。",
+        "evidence": ["order_csv.py::write_orders", "orders.py", "reconcile.py", "archive.py"]
+      },
+      "security": {
+        "status": "待确认",
+        "detail": "现有输入是代码内置的样例。真实订单的读取和导出权限尚无交付约定。",
+        "evidence": ["order_csv.py::ORDERS"],
+        "next": "接入真实订单前，由产品和研发确认哪些角色可以下载、对账和归档，再据此核对权限。"
+      },
+      "testing": {
+        "status": "未通过",
+        "detail": "三个命令可手工复现。仅交给研发的样板目录中，unittest 发现了 0 条测试。",
+        "evidence": ["README.md", "命令观察：在样板项目根目录运行 python3 -B -m unittest discover -v，Ran 0 tests。"],
+        "next": "为对账入口增加回归用例，同时提供已结算和已取消订单，断言仅输出 A1。"
+      },
+      "deployment": {
+        "status": "待确认",
+        "detail": "已在本机用 Python 3 启动。接手团队的分发方式和目标运行环境待确定。",
+        "evidence": ["README.md"],
+        "next": "确认以源码还是安装包交付，在约定环境重放三个命令。"
+      },
+      "operations": {
+        "status": "不适用",
+        "detail": "本轮只交付一次性命令，结果直接写入标准输出。常驻服务的健康检查与值班恢复不适用于此范围。",
+        "evidence": ["README.md", "orders.py", "reconcile.py", "archive.py"]
+      }
+    }
+  },
+  "guide": [{
+    "task": "修改下载与对账的当前 CSV 表头，同时保留历史归档格式",
+    "entry": "order_csv.py::write_orders",
+    "callers": "orders.py 传入全部订单，reconcile.py 先筛选已结算订单。archive.py 单独写旧表头。",
+    "evidence": ["orders.py", "reconcile.py", "archive.py"],
+    "checks": [
+      "从项目根目录运行 python3 -B orders.py 和 python3 -B reconcile.py，确认两份新表头一致，数据行分别为 A1、A2 和仅 A1。",
+      "运行 python3 -B archive.py，确认表头仍为 order_id,customer,amount，且包含 A1 和 A2。"
+    ]
+  }]
+}

@@ -1,6 +1,6 @@
 # project-architect-skills（项目治理架构师）
 
-**产品需求文档 · v0.3 评审稿**
+**产品需求文档 · v0.3 历史评审稿**　[现行 v0.4 · 工程交接与质检](project-architect-skills-PRD-v0.4.md)
 
 文件按 `{项目名称}-PRD-v{版本号}.md` 命名，升版时同步更新文件名与文首版本号。
 

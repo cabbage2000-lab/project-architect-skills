@@ -1,4 +1,4 @@
-"""汇总质检、治理计划、执行复核和维护导读。"""
+"""交付工程交接说明，或汇总质检、治理计划与执行复核。"""
 
 import argparse
 import hashlib
@@ -13,6 +13,7 @@ from typing import NamedTuple, Optional
 
 from behavior_verification import CHECKS as BEHAVIOR_CHECKS
 from directory_structure import GENERATED, GENERATED_LABEL
+from engineering_handoff import handoff_section
 from governance_plan import DEFERRED, UNVERIFIED, prepare_plan
 from inspection_coverage import coverage_units
 from necessary_docs import COLLECTION_TOPICS, PENDING, required_text, table_row, text_list
@@ -348,7 +349,8 @@ def render_report(record):
         if not coverage.get("selected") or any(result["status"] != "未查" for result in coverage["results"]):
             raise ValueError("audit 缺少已查范围的质检章节")
     guide = render_guide(record, passed)
-    sections = ["# 项目治理报告", front, history, *(item.strip() for item in audit), plan.rstrip(), review, guide]
+    handoff = handoff_section(record, Path.cwd()) if "handoff" in record else ""
+    sections = ["# 项目治理报告", front, handoff, history, *(item.strip() for item in audit), plan.rstrip(), review, guide]
     if state is not None:
         sections.append("## 本轮复检依据\n\n初检工作区　" + state["initial_workspace"] +
                         "\n\n交付工作区　" + state["workspace"])
@@ -408,6 +410,7 @@ def main():
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--write", action="store_true", help="将报告写入当前仓库，无法安全写入时输出全文")
     output.add_argument("--guide-only", action="store_true", help="仅在标准输出交付当前工作区的维护导读")
+    output.add_argument("--handoff", action="store_true", help="输出原型复现、五项交接条件及维护导读")
     output.add_argument("--summary", action="store_true", help="交付当前阶段的初检、收尾复检或跨轮对照摘要")
     output.add_argument("--state", action="store_true", help="只读输出本轮对照记录，用于会话内复检")
     args = parser.parse_args()
@@ -416,11 +419,17 @@ def main():
             record = json.load(sys.stdin)
         else:
             record = json.loads(args.record.read_text(encoding="utf-8"))
-        if isinstance(record, dict) and isinstance(record.get("plan"), dict) and (args.summary or args.write or args.state):
+        needs_current_workspace = args.summary or args.write or args.state or args.handoff
+        if needs_current_workspace and isinstance(record, dict) and isinstance(record.get("plan"), dict):
             inspection = record["plan"].get("inspection")
             if isinstance(inspection, dict):
                 verify_workspace(record.get("final_check", inspection), Path.cwd(), inspection.get("files"))
-        if args.guide_only:
+        if args.handoff:
+            section = handoff_section(record, Path.cwd())
+            # 修复前也可交接当前原型；仅已复核的改动能作为改后入口。
+            passed = delivery(record).passed if record.get("reviews") or "final_check" in record else set()
+            report = section + "\n\n" + render_guide(record, passed) + "\n"
+        elif args.guide_only:
             report = render_guide(record, set()) + "\n"
         elif args.summary:
             report = render_summary(record) + "\n"

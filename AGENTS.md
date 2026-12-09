@@ -1,10 +1,10 @@
 # Repository Guidelines（仓库贡献指南）
 
-## 项目记忆 · 产品定位（用户确认于 2026-12-02）
+## 项目记忆 · 产品定位（用户确认于 2026-12-09）
 
-本项目定位为「项目治理架构师」。服务对象包括用 AI 开发软件的非软件开发人员。目标是让他们也能按工程规范构建可靠的软件，项目变大后仍能顺手地迭代。
+本项目为 AI 赋能的产研团队提供工程交接与质检。产品人员用 Vibe Coding 做出可运行、可能已小范围试用的原型，技术人员接手后负责持续迭代和正式交付。
 
-评估本 Skill 的新需求时，先说清它解决哪个工程问题，以及怎样从仓库验证效果。例如，模块增加后能追清依赖，换会话后能按文档运行检查，旧问题复发时测试能报错。用户项目的功能设计、业务取舍与实现交给用户和开发智能体。源码和真实业务样例用于核对已有约定，从样例中提炼的检查方法应能跨项目复用。交接是验证可维护性的一种场景。[产品目标与验收口径](docs/project-architect-skills-PRD-v0.3.md#1-产品定位与目标)
+评估新需求时，说明它解决接手者哪个工程问题，以及如何从仓库验证效果。例如，新成员能按说明复现试用场景，改共享模块时能查清影响，旧问题复发时测试会失败。核对可维护性、安全、测试、部署和运维时说明实际范围；缺少产品约定或目标环境就标出待确认项。业务取舍与功能实现交给用户及开发智能体。[产品目标与验收口径](docs/project-architect-skills-PRD-v0.4.md)
 
 ## 产物精简原则
 
@@ -15,6 +15,7 @@
 本项目提供一个可在 Codex、Claude Code 和 WorkBuddy 中使用的 Skill，用于核对交接文档、架构图、目录结构、代码异味和关键行为。修改 Skill 时，请编辑 `skills/project-architect-skills/` 下的源文件。各工具的项目级入口都通过相对符号链接指向该目录，位置与调用方式见 [README 快速开始](README.zh-CN.md#快速开始)。
 
 - `SKILL.md` 定义检查流程，按检查项路由到 `agents/` 下的五份专家定义。专家定义说明职责、取证方法和回传内容。
+- `references/engineering-handoff.md` 定义原型交接的取证与交付。报告入口的 `--handoff` 复用维护导读，并通过 `scripts/engineering_handoff.py` 校验原型运行记录和五项交接条件。
 - `references/project-kickoff.md` 定义根据 PRD 开工时的技术调研、选型、目录设计和骨架验收。
 - `references/necessary-documents.md` 定义文档类别、各类检查项、状态标签和 JSON 检查记录的格式。
 - `scripts/necessary_docs.py` 校验检查记录，并生成 Markdown 报告。
@@ -36,7 +37,7 @@
 - `python3 -B -m unittest discover -s tests -v` 运行测试并显示每个用例的结果。全量通过时显示 `OK`。若显示 `OK (skipped=N)`，请核对 N 项跳过原因，见 [README 的验证说明](README.zh-CN.md#验证模块)。
 - `python3 -B skills/project-architect-skills/scripts/necessary_docs.py record.json` 读取检查记录并将报告写到标准输出。将 `record.json` 替换为实际文件路径，省略路径则从标准输入读取。可先运行[最小示例](skills/project-architect-skills/references/necessary-documents.md#最小可运行示例)。
 
-在项目会话中输入 `用 project-architect-skills 只读检查代码异味` 可查看单项诊断。单独调用此 Skill 时，助手会检查五项并展示拟修复事项。回复「同意治理」后，助手按获批范围执行和复核。
+单独调用此 Skill 会准备工程交接。在项目会话中输入「项目评估」可做全面质检，输入 `用 project-architect-skills 只读检查代码异味` 可做专项诊断。回复「同意治理」后，助手按获批范围执行和复核。
 
 ## 编码风格与命名
 

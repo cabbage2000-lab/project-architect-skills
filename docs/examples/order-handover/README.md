@@ -2,6 +2,17 @@
 
 本目录供观察员使用。交给参与者的仓库只包含 `project/` 的内容。验收脚本和试题留在仓库外。
 
+## 看一份可重放的工程交接
+
+在本仓库根目录运行。第一条独立检查原型输出，第二条从接手者的项目目录核对引用并生成交接说明。
+
+```sh
+python3 -B docs/examples/order-handover/verify.py docs/examples/order-handover/project baseline
+(cd docs/examples/order-handover/project && python3 -B ../../../../skills/project-architect-skills/scripts/governance_report.py --handoff ../handoff.json)
+```
+
+下载与归档各有两笔订单，对账只有已结算的 A1。交接说明会同时显示原型运行通过、可测试性未通过，以及安全和正式分发条件待确认。供观察员使用的验收脚本位于交接目录外，接手者在 `project/` 内运行 `python3 -B -m unittest discover -v` 会发现 0 项测试。真人演练时观察员留存示例记录，只向参与者提供当前题目要求的材料。
+
 ## 准备与验收
 
 在本 Skill 仓库根目录运行。每人每题都用一份新的副本和新会话，记录相同的基线树标识。

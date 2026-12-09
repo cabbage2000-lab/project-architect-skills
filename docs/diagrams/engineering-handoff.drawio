@@ -1,0 +1,41 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="handoff-and-quality" name="工程交接与质检">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1000" pageHeight="360" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="prototype" value="&lt;b&gt;产品移交原型&lt;/b&gt;&lt;br&gt;Product hands over a prototype" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;align=left;spacingLeft=12;strokeColor=#DCDCDC;fontFamily=Helvetica;fontSize=17;fontColor=#202520;fillColor=#F9F9F9;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="20" y="32" width="264" height="98" />
+        </mxCell>
+        <mxCell id="handoff" value="&lt;b&gt;工程交接&lt;/b&gt;&lt;br&gt;Reproduce the use case and&lt;br&gt;check delivery conditions" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;align=left;spacingLeft=12;strokeColor=#DCDCDC;fontFamily=Helvetica;fontSize=17;fontColor=#202520;fillColor=#E9F8EC;strokeColor=#A8D7B8;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="330" y="32" width="278" height="98" />
+        </mxCell>
+        <mxCell id="notes" value="&lt;b&gt;研发接手说明&lt;/b&gt;&lt;br&gt;Entry points, verification steps&lt;br&gt;and open questions" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;align=left;spacingLeft=12;strokeColor=#DCDCDC;fontFamily=Helvetica;fontSize=17;fontColor=#202520;fillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="654" y="32" width="280" height="98" />
+        </mxCell>
+        <mxCell id="prototype-handoff" edge="1" parent="1" source="prototype" target="handoff" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;rounded=0;endArrow=block;endSize=7;strokeColor=#616B64;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="handoff-notes" edge="1" parent="1" source="handoff" target="notes" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;rounded=0;endArrow=block;endSize=7;strokeColor=#616B64;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="request" value="&lt;b&gt;团队指定质检范围&lt;/b&gt;&lt;br&gt;Team requests an inspection" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;align=left;spacingLeft=12;strokeColor=#DCDCDC;fontFamily=Helvetica;fontSize=17;fontColor=#202520;fillColor=#F9F9F9;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="20" y="158" width="264" height="98" />
+        </mxCell>
+        <mxCell id="quality" value="&lt;b&gt;工程质检&lt;/b&gt;&lt;br&gt;Trace the affected code, docs&lt;br&gt;and tests" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;align=left;spacingLeft=12;strokeColor=#DCDCDC;fontFamily=Helvetica;fontSize=17;fontColor=#202520;fillColor=#E9F8EC;strokeColor=#A8D7B8;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="330" y="158" width="278" height="98" />
+        </mxCell>
+        <mxCell id="findings" value="&lt;b&gt;质检发现与复检&lt;/b&gt;&lt;br&gt;Report findings and replay&lt;br&gt;checks after approved fixes" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;align=left;spacingLeft=12;strokeColor=#DCDCDC;fontFamily=Helvetica;fontSize=17;fontColor=#202520;fillColor=#FFFFFF;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="654" y="158" width="280" height="98" />
+        </mxCell>
+        <mxCell id="request-quality" edge="1" parent="1" source="request" target="quality" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;rounded=0;endArrow=block;endSize=7;strokeColor=#616B64;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="quality-findings" edge="1" parent="1" source="quality" target="findings" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;entryX=0;entryY=0.5;rounded=0;endArrow=block;endSize=7;strokeColor=#616B64;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
