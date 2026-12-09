@@ -1,5 +1,8 @@
 """校验产品原型的运行记录与工程交接结论，生成接手说明。"""
 
+import re
+
+from round_recheck import verify_workspace
 from plan_evidence import SOURCE_NOTES, SOURCE_URL, location_issue
 from report_fields import required_text, table_row, text_list
 
@@ -68,14 +71,29 @@ def render_quality_conditions(quality, root):
     return "\n".join(lines)
 
 
-def handoff_section(record, root):
+def snapshot_note(snapshot, root, *, current):
+    if not isinstance(snapshot, dict):
+        raise ValueError("handoff.snapshot 需要工作区签名及文件清单")
+    workspace = snapshot.get("workspace")
+    if not isinstance(workspace, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", workspace):
+        raise ValueError("handoff.snapshot.workspace 需要 --workspace 生成的 SHA256 签名")
+    files = text_list(snapshot.get("files"), "handoff.snapshot.files", preserve_lines=True)
+    if current:
+        verify_workspace(snapshot, root)
+    return f"**取证版本**　{workspace}\n\n核对文件　" + "、".join(files)
+
+
+def handoff_section(record, root, *, current=True):
     if not isinstance(record, dict) or not isinstance(record.get("handoff"), dict):
         raise ValueError("handoff 需要工程交接记录")
     handoff = record["handoff"]
     prototype = required_text(handoff.get("prototype"), "handoff.prototype")
     scope = required_text(handoff.get("scope"), "handoff.scope")
-    return "\n\n".join((
-        "## 工程交接", prototype, f"**本次交接范围**　{scope}",
+    sections = ["## 工程交接", prototype, f"**本次交接范围**　{scope}"]
+    if "snapshot" in handoff:
+        sections.append(snapshot_note(handoff["snapshot"], root, current=current))
+    sections.extend((
         render_prototype_run(handoff.get("run"), root),
         render_quality_conditions(handoff.get("quality"), root),
     ))
+    return "\n\n".join(sections)

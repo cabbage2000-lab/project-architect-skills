@@ -339,7 +339,7 @@ def render_summary(record):
     return delivery(record, summary_only=True).summary
 
 
-def render_report(record):
+def render_report(record, *, current=False):
     if not isinstance(record, dict):
         raise ValueError("治理报告记录需要 JSON 对象")
     audit = record.get("audit")
@@ -351,7 +351,7 @@ def render_report(record):
         if not coverage.get("selected") or any(result["status"] != "未查" for result in coverage["results"]):
             raise ValueError("audit 缺少已查范围的质检章节")
     guide = render_guide(record, passed)
-    handoff = handoff_section(record, Path.cwd()) if "handoff" in record else ""
+    handoff = handoff_section(record, Path.cwd(), current=current) if "handoff" in record else ""
     sections = ["# 项目治理报告", front, handoff, history, *(item.strip() for item in audit), plan.rstrip(), review, guide]
     if state is not None:
         sections.append("## 本轮复检依据\n\n初检工作区　" + state["initial_workspace"] +
@@ -438,7 +438,7 @@ def main():
         elif args.state:
             report = json.dumps(delivery(record).state, ensure_ascii=False) + "\n"
         else:
-            report = render_report(record)
+            report = render_report(record, current=args.write)
     except (OSError, ValueError) as error:
         parser.exit(2, f"治理报告无法汇总（{error}）\n")
     if args.write:

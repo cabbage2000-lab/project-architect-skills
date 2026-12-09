@@ -24,6 +24,7 @@
 在目标仓库根目录运行 `python3 -B <本 Skill 目录>/scripts/governance_report.py --handoff <记录.json>`，或从标准输入传入 JSON。默认在会话交付。要求保存时按目标项目的现有交接入口写入。组合质检时，将同一份 `handoff` 和 `guide` 加入[完整报告记录](execution-and-handover.md#完整治理报告)，沿用已有发布和复检机制。
 
 - `handoff.prototype` 写使用者、场景和关键业务预期。`handoff.scope` 写交付形态、已知试用范围和未核实的边界。
+- 会留存或转交运行结论时，可在实跑当时用 `governance_plan.py --workspace 文件… --json` 获取 `workspace` 和 `files`，将输出放入 `handoff.snapshot`。列入实际用到的源码、样例和检查文件，包括本次专门核实为缺失的路径。签名只覆盖所列路径。用 `--handoff` 交接或用 `--write` 发布组合报告时，脚本复算签名。文件变化后需重跑受影响的检查，更新实测和签名。无签名的旧记录仍可读取，直接输出完整报告可查阅历史取证版本。
 - `handoff.run` 含 `status`。实跑通过或确认失败时填「通过」或「未通过」，并填 `operation`、`expected`、`observed` 和 `evidence`。未能核实预期或运行条件时填「待确认」，保留已知操作和观察。未通过和待确认都用 `next` 写明卡点及下一步。
 - `handoff.quality` 用 `maintainability`、`security`、`testing`、`deployment`、`operations` 对应五项条件。每项填 `status`、`detail`（核对范围与观察）。「通过」「未通过」「不适用」都需要非空 `evidence`，「待确认」可附已有依据。「未通过」「待确认」都要填 `next`。不适用时在 `detail` 说明理由。每项结论仅对写明的范围有效。
 - `evidence` 是出处数组，优先使用目标仓库内的路径、行号或符号；实跑输出或产品方确认可用「命令观察：」「观察：」注明来源。脚本校验本地引用和字段，实际取证由执行者完成。

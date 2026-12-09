@@ -2,6 +2,10 @@
   "handoff": {
     "prototype": "订单导出原型供下载、对账和历史归档使用。下载包含所有订单，对账只包含已结算订单，旧系统继续读取原归档字段。",
     "scope": "本次交接本地 Python 命令及仓库内置的两笔样例订单。实际试用人数、真实数据接入方式与正式分发渠道待产品和研发确认。",
+    "snapshot": {
+      "workspace": "sha256:1d33e9063f758a630e45eaf72f5ccb2b2623d0cc5d82defd7b2fe38049697e92",
+      "files": ["README.md", "archive.py", "order_csv.py", "orders.py", "reconcile.py", "test_reconcile.py"]
+    },
     "run": {
       "status": "通过",
       "operation": "在样板项目根目录用 Python 3 运行\n\n```sh\npython3 -B orders.py\npython3 -B reconcile.py\npython3 -B archive.py\n```",

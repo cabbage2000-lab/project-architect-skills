@@ -59,6 +59,32 @@ class EngineeringHandoffTests(unittest.TestCase):
         self.assertIn("当前只能核对运行说明", result.stdout)
         self.assertIn("| 可测试性 | 未通过 |", result.stdout)
 
+    def test_signed_handoff_distinguishes_current_and_historical_observations(self):
+        inputs = ["orders.py", "reconcile.py", "order_csv.py"]
+        snapshot = subprocess.check_output(
+            [sys.executable, "-B", str(SCRIPT.with_name("governance_plan.py")), "--workspace", *inputs, "--json"],
+            cwd=self.project, text=True,
+        )
+        handoff = self.record["handoff"]
+        handoff["snapshot"] = json.loads(snapshot)
+        self.record.update(audit=["## 对账行为"], plan={"mode": "inspect", "candidates": []}, reviews=[])
+        self.assertEqual(self.render("--handoff").returncode, 0)
+        entry = self.project / "reconcile.py"
+        entry.write_text(entry.read_text().replace('== "settled"', '!= "settled"'))
+        observed = subprocess.check_output([sys.executable, "-B", str(entry)], text=True)
+        self.assertIn("A2", observed)
+        for mode in ("--handoff", "--write"):
+            result = self.render(mode)
+            self.assertEqual((result.returncode, result.stdout), (2, ""))
+            self.assertIn("取证后已变化", result.stderr)
+        self.assertFalse((self.project / "docs").exists())
+        self.assertIn(handoff["snapshot"]["workspace"], self.render().stdout)
+        for invalid_snapshot in ({}, {"workspace": "commit", "files": inputs}, {"files": []}):
+            handoff["snapshot"] = invalid_snapshot
+            self.invalid("handoff.snapshot")
+        del handoff["snapshot"]
+        self.assertEqual(self.render("--handoff").returncode, 0)
+
     def test_failed_run_requires_action_and_reports_its_observations(self):
         run = self.record["handoff"]["run"]
         run.update(status="未通过", observed="入口提前退出 2。")
