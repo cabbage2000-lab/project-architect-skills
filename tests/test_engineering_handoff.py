@@ -85,6 +85,19 @@ class EngineeringHandoffTests(unittest.TestCase):
         del handoff["snapshot"]
         self.assertEqual(self.render("--handoff").returncode, 0)
 
+    def test_handoff_marks_absent_files_without_guessing_historical_state(self):
+        result = self.render("--handoff")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("核实时缺失　test_reconcile.py", result.stdout)
+        self.assertIn("核实时存在　README.md", result.stdout)
+        (self.project / "test_reconcile.py").touch()
+        self.invalid("取证后已变化")
+        self.record.update(audit=["## 对账行为"], plan={"mode": "inspect", "candidates": []}, reviews=[])
+        history = self.render()
+        self.assertEqual(history.returncode, 0, history.stderr)
+        self.assertIn("签名范围", history.stdout)
+        self.assertNotIn("核实时存在", history.stdout)
+
     def test_failed_run_requires_action_and_reports_its_observations(self):
         run = self.record["handoff"]["run"]
         run.update(status="未通过", observed="入口提前退出 2。")

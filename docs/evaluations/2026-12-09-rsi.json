@@ -1,0 +1,548 @@
+{
+  "project": "project-architect-skills",
+  "date": "2026-12-09",
+  "runtime": "3.11.9",
+  "baseline_commit": "fd39d29cab50eeff2396015715a4db22c55bfb14",
+  "method": "RSI artifact replay",
+  "rounds": [
+    {
+      "round": 1,
+      "objective": "收尾保留初检文件",
+      "baseline_commit": "fd39d29cab50eeff2396015715a4db22c55bfb14",
+      "test_file": "tests/test_round_recheck.py",
+      "method": "test_final_snapshot_keeps_initial_files_and_allows_new_consumers",
+      "method_sha256": "6f9d5eca634e84d8c110d0fb97286b9787bd1e7526dcd6d3df82b4c16319b4e4",
+      "decision": "采纳",
+      "receipts": {
+        "baseline": [
+          {
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": "test_final_snapshot_keeps_initial_files_and_allows_new_consumers (test_round_recheck.RoundRecheckTests.test_final_snapshot_keeps_initial_files_and_allows_new_consumers) ... FAIL\n\n======================================================================\nFAIL: test_final_snapshot_keeps_initial_files_and_allows_new_consumers (test_round_recheck.RoundRecheckTests.test_final_snapshot_keeps_initial_files_and_allows_new_consumers)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/project-architect-rsi-PJ5QMxv4/trial/tests/test_round_recheck.py\", line 261, in test_final_snapshot_keeps_initial_files_and_allows_new_consumers\n    self.assertIn(\"reconcile.py\", self.report(record, mode, ok=False))\n                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/project-architect-rsi-PJ5QMxv4/trial/tests/test_round_recheck.py\", line 94, in report\n    return self.cli(\"governance_report.py\", *args, record=record, ok=ok)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/project-architect-rsi-PJ5QMxv4/trial/tests/test_round_recheck.py\", line 46, in cli\n    self.assertEqual((output.returncode, output.stdout), (2, \"\"), output.stderr)\nAssertionError: Tuples differ: (0, \"最终工作区复检（orders.py、reconcile.py）。已修复 1[155 chars]|\\n\") != (2, '')\n\nFirst differing element 0:\n0\n2\n\n+ (2, '')\n- (0,\n-  '最终工作区复检（orders.py、reconcile.py）。已修复 1 项。本轮暂无需要修复的问题。\\n'\n-  '\\n'\n-  '| 入口 | 问题或用例 | 当前状态 | 来源 | 实测 |\\n'\n-  '| --- | --- | --- | --- | --- |\\n'\n-  \"| reconcile.py | 对账只含已结算订单 | 已修复 | 本轮 | 初检\\u3000['A2']。收尾\\u3000['A1'] |\\n\") : \n\n----------------------------------------------------------------------\nRan 1 test in 0.886s\n\nFAILED (failures=1)\n",
+            "command": [
+              "python3",
+              "-B",
+              "-m",
+              "unittest",
+              "discover",
+              "-v",
+              "-s",
+              "tests",
+              "-p",
+              "test_round_recheck.py",
+              "-k",
+              "final_snapshot_keeps"
+            ],
+            "cwd": "/private/tmp/project-architect-rsi-PJ5QMxv4/trial",
+            "elapsed_seconds": 1.014574340020772
+          },
+          {
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": "test_final_snapshot_keeps_initial_files_and_allows_new_consumers (test_round_recheck.RoundRecheckTests.test_final_snapshot_keeps_initial_files_and_allows_new_consumers) ... FAIL\n\n======================================================================\nFAIL: test_final_snapshot_keeps_initial_files_and_allows_new_consumers (test_round_recheck.RoundRecheckTests.test_final_snapshot_keeps_initial_files_and_allows_new_consumers)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/project-architect-rsi-PJ5QMxv4/trial/tests/test_round_recheck.py\", line 261, in test_final_snapshot_keeps_initial_files_and_allows_new_consumers\n    self.assertIn(\"reconcile.py\", self.report(record, mode, ok=False))\n                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/project-architect-rsi-PJ5QMxv4/trial/tests/test_round_recheck.py\", line 94, in report\n    return self.cli(\"governance_report.py\", *args, record=record, ok=ok)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/project-architect-rsi-PJ5QMxv4/trial/tests/test_round_recheck.py\", line 46, in cli\n    self.assertEqual((output.returncode, output.stdout), (2, \"\"), output.stderr)\nAssertionError: Tuples differ: (0, \"最终工作区复检（orders.py、reconcile.py）。已修复 1[155 chars]|\\n\") != (2, '')\n\nFirst differing element 0:\n0\n2\n\n+ (2, '')\n- (0,\n-  '最终工作区复检（orders.py、reconcile.py）。已修复 1 项。本轮暂无需要修复的问题。\\n'\n-  '\\n'\n-  '| 入口 | 问题或用例 | 当前状态 | 来源 | 实测 |\\n'\n-  '| --- | --- | --- | --- | --- |\\n'\n-  \"| reconcile.py | 对账只含已结算订单 | 已修复 | 本轮 | 初检\\u3000['A2']。收尾\\u3000['A1'] |\\n\") : \n\n----------------------------------------------------------------------\nRan 1 test in 0.884s\n\nFAILED (failures=1)\n",
+            "command": [
+              "python3",
+              "-B",
+              "-m",
+              "unittest",
+              "discover",
+              "-v",
+              "-s",
+              "tests",
+              "-p",
+              "test_round_recheck.py",
+              "-k",
+              "final_snapshot_keeps"
+            ],
+            "cwd": "/private/tmp/project-architect-rsi-PJ5QMxv4/trial",
+            "elapsed_seconds": 1.0114957850018982
+          }
+        ],
+        "candidate": [
+          {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": "test_final_snapshot_keeps_initial_files_and_allows_new_consumers (test_round_recheck.RoundRecheckTests.test_final_snapshot_keeps_initial_files_and_allows_new_consumers) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 1.473s\n\nOK\n",
+            "command": [
+              "python3",
+              "-B",
+              "-m",
+              "unittest",
+              "discover",
+              "-v",
+              "-s",
+              "tests",
+              "-p",
+              "test_round_recheck.py",
+              "-k",
+              "final_snapshot_keeps"
+            ],
+            "cwd": "/private/tmp/project-architect-rsi-PJ5QMxv4/trial",
+            "elapsed_seconds": 1.5994647210172843
+          },
+          {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": "test_final_snapshot_keeps_initial_files_and_allows_new_consumers (test_round_recheck.RoundRecheckTests.test_final_snapshot_keeps_initial_files_and_allows_new_consumers) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 1.475s\n\nOK\n",
+            "command": [
+              "python3",
+              "-B",
+              "-m",
+              "unittest",
+              "discover",
+              "-v",
+              "-s",
+              "tests",
+              "-p",
+              "test_round_recheck.py",
+              "-k",
+              "final_snapshot_keeps"
+            ],
+            "cwd": "/private/tmp/project-architect-rsi-PJ5QMxv4/trial",
+            "elapsed_seconds": 1.5990418330184184
+          }
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "objective": "独立复验限制总体结论",
+      "baseline_commit": "e3cb2a0a12a6e80bcccb9b2a6b791141da15026d",
+      "test_file": "tests/test_round_recheck.py",
+      "method": "test_guide_replay_limits_clean_conclusion_in_current_round",
+      "method_sha256": "d511d46980b8eb7ce07bd9679cf98413ecfe7790346dcb7192a098412133178a",
+      "decision": "采纳",
+      "receipts": {
+        "baseline": [
+          {
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": "test_guide_replay_limits_clean_conclusion_in_current_round (test_round_recheck.RoundRecheckTests.test_guide_replay_limits_clean_conclusion_in_current_round) ... \n  test_guide_replay_limits_clean_conclusion_in_current_round (test_round_recheck.RoundRecheckTests.test_guide_replay_limits_clean_conclusion_in_current_round) (status='待确认', final=False) ... FAIL\n  test_guide_replay_limits_clean_conclusion_in_current_round (test_round_recheck.RoundRecheckTests.test_guide_replay_limits_clean_conclusion_in_current_round) (status='待确认', final=True) ... FAIL\n  test_guide_replay_limits_clean_conclusion_in_current_round (test_round_recheck.RoundRecheckTests.test_guide_replay_limits_clean_conclusion_in_current_round) (status='未通过', final=False) ... FAIL\n  test_guide_replay_limits_clean_conclusion_in_current_round (test_round_recheck.RoundRecheckTests.test_guide_replay_limits_clean_conclusion_in_current_round) (status='未通过', final=True) ... FAIL\n\n======================================================================\nFAIL: test_guide_replay_limits_clean_conclusion_in_current_round (test_round_recheck.RoundRecheckTests.test_guide_replay_limits_clean_conclusion_in_current_round) (status='待确认', final=False)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/project-architect-rsi-PJ5QMxv4/trial/tests/test_round_recheck.py\", line 239, in test_guide_replay_limits_clean_conclusion_in_current_round\n    self.assertNotIn(\"暂无需要修复的问题\", summary)\nAssertionError: '暂无需要修复的问题' unexpectedly found in '| 质检项 | 是否通过 | 说明 |\\n| --- | --- | --- |\\n| 行为验证 | ✅ 通过 | 已核对订单编号。 入口\\u3000orders.py、reconcile.py |\\n\\n初检（orders.py、reconcile.py）。已核对的用例均通过。本轮暂无需要修复的问题。\\n\\n维护导读独立复验待确认（接手者尚未重放）。\\n'\n\n======================================================================\nFAIL: test_guide_replay_limits_clean_conclusion_in_current_round (test_round_recheck.RoundRecheckTests.test_guide_replay_limits_clean_conclusion_in_current_round) (status='待确认', final=True)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/project-architect-rsi-PJ5QMxv4/trial/tests/test_round_recheck.py\", line 239, in test_guide_replay_limits_clean_conclusion_in_current_round\n    self.assertNotIn(\"暂无需要修复的问题\", summary)\nAssertionError: '暂无需要修复的问题' unexpectedly found in '最终工作区复检（orders.py、reconcile.py）。已核对的用例均通过。本轮暂无需要修复的问题。\\n\\n维护导读独立复验待确认（接手者尚未重放）。\\n'\n\n======================================================================\nFAIL: test_guide_replay_limits_clean_conclusion_in_current_round (test_round_recheck.RoundRecheckTests.test_guide_replay_limits_clean_conclusion_in_current_round) (status='未通过', final=False)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/project-architect-rsi-PJ5QMxv4/trial/tests/test_round_recheck.py\", line 239, in test_guide_replay_limits_clean_conclusion_in_current_round\n    self.assertNotIn(\"暂无需要修复的问题\", summary)\nAssertionError: '暂无需要修复的问题' unexpectedly found in '| 质检项 | 是否通过 | 说明 |\\n| --- | --- | --- |\\n| 行为验证 | ✅ 通过 | 已核对订单编号。 入口\\u3000orders.py、reconcile.py |\\n\\n初检（orders.py、reconcile.py）。已核对的用例均通过。本轮暂无需要修复的问题。\\n\\n维护导读独立复验未通过（误改归档表头）。\\n'\n\n======================================================================\nFAIL: test_guide_replay_limits_clean_conclusion_in_current_round (test_round_recheck.RoundRecheckTests.test_guide_replay_limits_clean_conclusion_in_current_round) (status='未通过', final=True)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/project-architect-rsi-PJ5QMxv4/trial/tests/test_round_recheck.py\", line 239, in test_guide_replay_limits_clean_conclusion_in_current_round\n    self.assertNotIn(\"暂无需要修复的问题\", summary)\nAssertionError: '暂无需要修复的问题' unexpectedly found in '最终工作区复检（orders.py、reconcile.py）。已核对的用例均通过。本轮暂无需要修复的问题。\\n\\n维护导读独立复验未通过（误改归档表头）。\\n'\n\n----------------------------------------------------------------------\nRan 1 test in 1.387s\n\nFAILED (failures=4)\n",
+            "command": [
+              "python3",
+              "-B",
+              "-m",
+              "unittest",
+              "discover",
+              "-v",
+              "-s",
+              "tests",
+              "-p",
+              "test_round_recheck.py",
+              "-k",
+              "guide_replay_limits"
+            ],
+            "cwd": "/private/tmp/project-architect-rsi-PJ5QMxv4/trial",
+            "elapsed_seconds": 1.5048562020238023
+          },
+          {
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": "test_guide_replay_limits_clean_conclusion_in_current_round (test_round_recheck.RoundRecheckTests.test_guide_replay_limits_clean_conclusion_in_current_round) ... \n  test_guide_replay_limits_clean_conclusion_in_current_round (test_round_recheck.RoundRecheckTests.test_guide_replay_limits_clean_conclusion_in_current_round) (status='待确认', final=False) ... FAIL\n  test_guide_replay_limits_clean_conclusion_in_current_round (test_round_recheck.RoundRecheckTests.test_guide_replay_limits_clean_conclusion_in_current_round) (status='待确认', final=True) ... FAIL\n  test_guide_replay_limits_clean_conclusion_in_current_round (test_round_recheck.RoundRecheckTests.test_guide_replay_limits_clean_conclusion_in_current_round) (status='未通过', final=False) ... FAIL\n  test_guide_replay_limits_clean_conclusion_in_current_round (test_round_recheck.RoundRecheckTests.test_guide_replay_limits_clean_conclusion_in_current_round) (status='未通过', final=True) ... FAIL\n\n======================================================================\nFAIL: test_guide_replay_limits_clean_conclusion_in_current_round (test_round_recheck.RoundRecheckTests.test_guide_replay_limits_clean_conclusion_in_current_round) (status='待确认', final=False)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/project-architect-rsi-PJ5QMxv4/trial/tests/test_round_recheck.py\", line 239, in test_guide_replay_limits_clean_conclusion_in_current_round\n    self.assertNotIn(\"暂无需要修复的问题\", summary)\nAssertionError: '暂无需要修复的问题' unexpectedly found in '| 质检项 | 是否通过 | 说明 |\\n| --- | --- | --- |\\n| 行为验证 | ✅ 通过 | 已核对订单编号。 入口\\u3000orders.py、reconcile.py |\\n\\n初检（orders.py、reconcile.py）。已核对的用例均通过。本轮暂无需要修复的问题。\\n\\n维护导读独立复验待确认（接手者尚未重放）。\\n'\n\n======================================================================\nFAIL: test_guide_replay_limits_clean_conclusion_in_current_round (test_round_recheck.RoundRecheckTests.test_guide_replay_limits_clean_conclusion_in_current_round) (status='待确认', final=True)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/project-architect-rsi-PJ5QMxv4/trial/tests/test_round_recheck.py\", line 239, in test_guide_replay_limits_clean_conclusion_in_current_round\n    self.assertNotIn(\"暂无需要修复的问题\", summary)\nAssertionError: '暂无需要修复的问题' unexpectedly found in '最终工作区复检（orders.py、reconcile.py）。已核对的用例均通过。本轮暂无需要修复的问题。\\n\\n维护导读独立复验待确认（接手者尚未重放）。\\n'\n\n======================================================================\nFAIL: test_guide_replay_limits_clean_conclusion_in_current_round (test_round_recheck.RoundRecheckTests.test_guide_replay_limits_clean_conclusion_in_current_round) (status='未通过', final=False)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/project-architect-rsi-PJ5QMxv4/trial/tests/test_round_recheck.py\", line 239, in test_guide_replay_limits_clean_conclusion_in_current_round\n    self.assertNotIn(\"暂无需要修复的问题\", summary)\nAssertionError: '暂无需要修复的问题' unexpectedly found in '| 质检项 | 是否通过 | 说明 |\\n| --- | --- | --- |\\n| 行为验证 | ✅ 通过 | 已核对订单编号。 入口\\u3000orders.py、reconcile.py |\\n\\n初检（orders.py、reconcile.py）。已核对的用例均通过。本轮暂无需要修复的问题。\\n\\n维护导读独立复验未通过（误改归档表头）。\\n'\n\n======================================================================\nFAIL: test_guide_replay_limits_clean_conclusion_in_current_round (test_round_recheck.RoundRecheckTests.test_guide_replay_limits_clean_conclusion_in_current_round) (status='未通过', final=True)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/project-architect-rsi-PJ5QMxv4/trial/tests/test_round_recheck.py\", line 239, in test_guide_replay_limits_clean_conclusion_in_current_round\n    self.assertNotIn(\"暂无需要修复的问题\", summary)\nAssertionError: '暂无需要修复的问题' unexpectedly found in '最终工作区复检（orders.py、reconcile.py）。已核对的用例均通过。本轮暂无需要修复的问题。\\n\\n维护导读独立复验未通过（误改归档表头）。\\n'\n\n----------------------------------------------------------------------\nRan 1 test in 1.389s\n\nFAILED (failures=4)\n",
+            "command": [
+              "python3",
+              "-B",
+              "-m",
+              "unittest",
+              "discover",
+              "-v",
+              "-s",
+              "tests",
+              "-p",
+              "test_round_recheck.py",
+              "-k",
+              "guide_replay_limits"
+            ],
+            "cwd": "/private/tmp/project-architect-rsi-PJ5QMxv4/trial",
+            "elapsed_seconds": 1.5076500980067067
+          }
+        ],
+        "candidate": [
+          {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": "test_guide_replay_limits_clean_conclusion_in_current_round (test_round_recheck.RoundRecheckTests.test_guide_replay_limits_clean_conclusion_in_current_round) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 1.389s\n\nOK\n",
+            "command": [
+              "python3",
+              "-B",
+              "-m",
+              "unittest",
+              "discover",
+              "-v",
+              "-s",
+              "tests",
+              "-p",
+              "test_round_recheck.py",
+              "-k",
+              "guide_replay_limits"
+            ],
+            "cwd": "/private/tmp/project-architect-rsi-PJ5QMxv4/trial",
+            "elapsed_seconds": 1.5748440730094444
+          },
+          {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": "test_guide_replay_limits_clean_conclusion_in_current_round (test_round_recheck.RoundRecheckTests.test_guide_replay_limits_clean_conclusion_in_current_round) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 1.387s\n\nOK\n",
+            "command": [
+              "python3",
+              "-B",
+              "-m",
+              "unittest",
+              "discover",
+              "-v",
+              "-s",
+              "tests",
+              "-p",
+              "test_round_recheck.py",
+              "-k",
+              "guide_replay_limits"
+            ],
+            "cwd": "/private/tmp/project-architect-rsi-PJ5QMxv4/trial",
+            "elapsed_seconds": 1.5715447769907769
+          }
+        ]
+      }
+    },
+    {
+      "round": 3,
+      "objective": "独立交接识别过期观察",
+      "baseline_commit": "1293701bc27c759ea26386da67aee00cef3d6850",
+      "test_file": "tests/test_engineering_handoff.py",
+      "method": "test_signed_handoff_distinguishes_current_and_historical_observations",
+      "method_sha256": "8cfc32cd1c09bd3b92000becf60c52953e07d5889378ef777becd9041e2691d8",
+      "decision": "采纳",
+      "receipts": {
+        "baseline": [
+          {
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": "test_signed_handoff_distinguishes_current_and_historical_observations (test_engineering_handoff.EngineeringHandoffTests.test_signed_handoff_distinguishes_current_and_historical_observations) ... FAIL\n\n======================================================================\nFAIL: test_signed_handoff_distinguishes_current_and_historical_observations (test_engineering_handoff.EngineeringHandoffTests.test_signed_handoff_distinguishes_current_and_historical_observations)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/project-architect-rsi-PJ5QMxv4/trial/tests/test_engineering_handoff.py\", line 78, in test_signed_handoff_distinguishes_current_and_historical_observations\n    self.assertEqual((result.returncode, result.stdout), (2, \"\"))\nAssertionError: Tuples differ: (0, '## 工程交接\\n\\n订单导出原型供下载、对账和历史归档使用。下载包含所有[1539 chars]。\\n') != (2, '')\n\nFirst differing element 0:\n0\n2\n\nDiff is 1962 characters long. Set self.maxDiff to None to see it.\n\n----------------------------------------------------------------------\nRan 1 test in 0.552s\n\nFAILED (failures=1)\n",
+            "command": [
+              "python3",
+              "-B",
+              "-m",
+              "unittest",
+              "discover",
+              "-v",
+              "-s",
+              "tests",
+              "-p",
+              "test_engineering_handoff.py",
+              "-k",
+              "signed_handoff"
+            ],
+            "cwd": "/private/tmp/project-architect-rsi-PJ5QMxv4/trial",
+            "elapsed_seconds": 0.6760806439851876
+          },
+          {
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": "test_signed_handoff_distinguishes_current_and_historical_observations (test_engineering_handoff.EngineeringHandoffTests.test_signed_handoff_distinguishes_current_and_historical_observations) ... FAIL\n\n======================================================================\nFAIL: test_signed_handoff_distinguishes_current_and_historical_observations (test_engineering_handoff.EngineeringHandoffTests.test_signed_handoff_distinguishes_current_and_historical_observations)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/project-architect-rsi-PJ5QMxv4/trial/tests/test_engineering_handoff.py\", line 78, in test_signed_handoff_distinguishes_current_and_historical_observations\n    self.assertEqual((result.returncode, result.stdout), (2, \"\"))\nAssertionError: Tuples differ: (0, '## 工程交接\\n\\n订单导出原型供下载、对账和历史归档使用。下载包含所有[1539 chars]。\\n') != (2, '')\n\nFirst differing element 0:\n0\n2\n\nDiff is 1962 characters long. Set self.maxDiff to None to see it.\n\n----------------------------------------------------------------------\nRan 1 test in 0.544s\n\nFAILED (failures=1)\n",
+            "command": [
+              "python3",
+              "-B",
+              "-m",
+              "unittest",
+              "discover",
+              "-v",
+              "-s",
+              "tests",
+              "-p",
+              "test_engineering_handoff.py",
+              "-k",
+              "signed_handoff"
+            ],
+            "cwd": "/private/tmp/project-architect-rsi-PJ5QMxv4/trial",
+            "elapsed_seconds": 0.6721629870007746
+          }
+        ],
+        "candidate": [
+          {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": "test_signed_handoff_distinguishes_current_and_historical_observations (test_engineering_handoff.EngineeringHandoffTests.test_signed_handoff_distinguishes_current_and_historical_observations) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 1.148s\n\nOK\n",
+            "command": [
+              "python3",
+              "-B",
+              "-m",
+              "unittest",
+              "discover",
+              "-v",
+              "-s",
+              "tests",
+              "-p",
+              "test_engineering_handoff.py",
+              "-k",
+              "signed_handoff"
+            ],
+            "cwd": "/private/tmp/project-architect-rsi-PJ5QMxv4/trial",
+            "elapsed_seconds": 1.2577809659997001
+          },
+          {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": "test_signed_handoff_distinguishes_current_and_historical_observations (test_engineering_handoff.EngineeringHandoffTests.test_signed_handoff_distinguishes_current_and_historical_observations) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 1.153s\n\nOK\n",
+            "command": [
+              "python3",
+              "-B",
+              "-m",
+              "unittest",
+              "discover",
+              "-v",
+              "-s",
+              "tests",
+              "-p",
+              "test_engineering_handoff.py",
+              "-k",
+              "signed_handoff"
+            ],
+            "cwd": "/private/tmp/project-architect-rsi-PJ5QMxv4/trial",
+            "elapsed_seconds": 1.2626475360011682
+          }
+        ]
+      }
+    },
+    {
+      "round": 4,
+      "objective": "接手副本可补对账回归",
+      "baseline_commit": "3c33b4fbee906cf375fa9850a6354bf6af05a9df",
+      "test_file": "tests/test_order_handover.py",
+      "method": "test_recipient_regression_is_discovered_and_rejects_cancelled_orders",
+      "method_sha256": "da21bb1fe087fc39a4b3e0375143869231a938a212062edbc8813d7c96339abb",
+      "decision": "采纳",
+      "receipts": {
+        "baseline": [
+          {
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": "test_recipient_regression_is_discovered_and_rejects_cancelled_orders (test_order_handover.OrderHandoverTests.test_recipient_regression_is_discovered_and_rejects_cancelled_orders) ... FAIL\n\n======================================================================\nFAIL: test_recipient_regression_is_discovered_and_rejects_cancelled_orders (test_order_handover.OrderHandoverTests.test_recipient_regression_is_discovered_and_rejects_cancelled_orders)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/project-architect-rsi-PJ5QMxv4/trial/tests/test_order_handover.py\", line 26, in test_recipient_regression_is_discovered_and_rejects_cancelled_orders\n    self.assertTrue(source.is_file(), \"缺少可交给接手者的对账回归用例\")\nAssertionError: False is not true : 缺少可交给接手者的对账回归用例\n\n----------------------------------------------------------------------\nRan 1 test in 0.092s\n\nFAILED (failures=1)\n",
+            "command": [
+              "python3",
+              "-B",
+              "-m",
+              "unittest",
+              "discover",
+              "-v",
+              "-s",
+              "tests",
+              "-p",
+              "test_order_handover.py",
+              "-k",
+              "recipient_regression"
+            ],
+            "cwd": "/private/tmp/project-architect-rsi-PJ5QMxv4/trial",
+            "elapsed_seconds": 0.19920315899071284
+          },
+          {
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": "test_recipient_regression_is_discovered_and_rejects_cancelled_orders (test_order_handover.OrderHandoverTests.test_recipient_regression_is_discovered_and_rejects_cancelled_orders) ... FAIL\n\n======================================================================\nFAIL: test_recipient_regression_is_discovered_and_rejects_cancelled_orders (test_order_handover.OrderHandoverTests.test_recipient_regression_is_discovered_and_rejects_cancelled_orders)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/project-architect-rsi-PJ5QMxv4/trial/tests/test_order_handover.py\", line 26, in test_recipient_regression_is_discovered_and_rejects_cancelled_orders\n    self.assertTrue(source.is_file(), \"缺少可交给接手者的对账回归用例\")\nAssertionError: False is not true : 缺少可交给接手者的对账回归用例\n\n----------------------------------------------------------------------\nRan 1 test in 0.092s\n\nFAILED (failures=1)\n",
+            "command": [
+              "python3",
+              "-B",
+              "-m",
+              "unittest",
+              "discover",
+              "-v",
+              "-s",
+              "tests",
+              "-p",
+              "test_order_handover.py",
+              "-k",
+              "recipient_regression"
+            ],
+            "cwd": "/private/tmp/project-architect-rsi-PJ5QMxv4/trial",
+            "elapsed_seconds": 0.19658011698629707
+          }
+        ],
+        "candidate": [
+          {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": "test_recipient_regression_is_discovered_and_rejects_cancelled_orders (test_order_handover.OrderHandoverTests.test_recipient_regression_is_discovered_and_rejects_cancelled_orders) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.566s\n\nOK\n",
+            "command": [
+              "python3",
+              "-B",
+              "-m",
+              "unittest",
+              "discover",
+              "-v",
+              "-s",
+              "tests",
+              "-p",
+              "test_order_handover.py",
+              "-k",
+              "recipient_regression"
+            ],
+            "cwd": "/private/tmp/project-architect-rsi-PJ5QMxv4/trial",
+            "elapsed_seconds": 0.6706515019759536
+          },
+          {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": "test_recipient_regression_is_discovered_and_rejects_cancelled_orders (test_order_handover.OrderHandoverTests.test_recipient_regression_is_discovered_and_rejects_cancelled_orders) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.561s\n\nOK\n",
+            "command": [
+              "python3",
+              "-B",
+              "-m",
+              "unittest",
+              "discover",
+              "-v",
+              "-s",
+              "tests",
+              "-p",
+              "test_order_handover.py",
+              "-k",
+              "recipient_regression"
+            ],
+            "cwd": "/private/tmp/project-architect-rsi-PJ5QMxv4/trial",
+            "elapsed_seconds": 0.6653188900090754
+          }
+        ]
+      }
+    },
+    {
+      "round": 5,
+      "objective": "签名清单明确缺失路径",
+      "baseline_commit": "9590e6c10779e626247dbd27432c9d27843221b8",
+      "test_file": "tests/test_engineering_handoff.py",
+      "method": "test_handoff_marks_absent_files_without_guessing_historical_state",
+      "method_sha256": "2ce458d50a4a75a700731deabf692f4c879f86048a9a3a444012b0f7656734fa",
+      "decision": "采纳",
+      "receipts": {
+        "baseline": [
+          {
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": "test_handoff_marks_absent_files_without_guessing_historical_state (test_engineering_handoff.EngineeringHandoffTests.test_handoff_marks_absent_files_without_guessing_historical_state) ... FAIL\n\n======================================================================\nFAIL: test_handoff_marks_absent_files_without_guessing_historical_state (test_engineering_handoff.EngineeringHandoffTests.test_handoff_marks_absent_files_without_guessing_historical_state)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/project-architect-rsi-PJ5QMxv4/trial/tests/test_engineering_handoff.py\", line 91, in test_handoff_marks_absent_files_without_guessing_historical_state\n    self.assertIn(\"核实时缺失　test_reconcile.py\", result.stdout)\nAssertionError: '核实时缺失\\u3000test_reconcile.py' not found in '## 工程交接\\n\\n订单导出原型供下载、对账和历史归档使用。下载包含所有订单，对账只包含已结算订单，旧系统继续读取原归档字段。\\n\\n**本次交接范围**\\u3000本次交接本地 Python 命令及仓库内置的两笔样例订单。实际试用人数、真实数据接入方式与正式分发渠道待产品和研发确认。\\n\\n**取证版本**\\u3000sha256:1d33e9063f758a630e45eaf72f5ccb2b2623d0cc5d82defd7b2fe38049697e92\\n\\n核对文件\\u3000README.md、archive.py、order_csv.py、orders.py、reconcile.py、test_reconcile.py\\n\\n### 复现原型\\n\\n**通过**\\n\\n**环境与操作**\\n\\n在样板项目根目录用 Python 3 运行\\n\\n```sh\\npython3 -B orders.py\\npython3 -B reconcile.py\\npython3 -B archive.py\\n```\\n\\n**预期**\\n\\n下载和归档均含 A1、A2，对账只含 A1。三个入口的客户名 Lin, Mei 都应保留在一个 CSV 字段。\\n\\n**实测**\\n\\n三个命令都退出 0。下载和归档各有两条数据，对账只有 A1，客户字段输出为 \"Lin, Mei\"。\\n\\n**核对依据**\\u3000README.md、orders.py、reconcile.py、archive.py\\n\\n### 工程质检\\n\\n| 交接条件 | 结论 | 范围与观察 | 依据 | 下一步 |\\n| --- | --- | --- | --- | --- |\\n| 可维护性 | 通过 | 已定位当前格式的两个调用方和旧格式的独立写出位置，可判断修改表头的影响。 | order_csv.py::write_orders、orders.py、reconcile.py、archive.py | — |\\n| 安全 | 待确认 | 现有输入是代码内置的样例。真实订单的读取和导出权限尚无交付约定。 | order_csv.py::ORDERS | 接入真实订单前，由产品和研发确认哪些角色可以下载、对账和归档，再据此核对权限。 |\\n| 可测试性 | 未通过 | 三个命令可手工复现。仅交给研发的样板目录中，unittest 发现了 0 条测试。 | README.md、命令观察：在样板项目根目录运行 python3 -B -m unittest discover -v，Ran 0 tests。 | 为对账入口增加回归用例，同时提供已结算和已取消订单，断言仅输出 A1。 |\\n| 可部署性 | 待确认 | 已在本机用 Python 3 启动。接手团队的分发方式和目标运行环境待确定。 | README.md | 确认以源码还是安装包交付，在约定环境重放三个命令。 |\\n| 可运维性 | 不适用 | 本轮只交付一次性命令，结果直接写入标准输出。常驻服务的健康检查与值班恢复不适用于此范围。 | README.md、orders.py、reconcile.py、archive.py | — |\\n\\n## 维护导读\\n\\n### 修改下载与对账的当前 CSV 表头，同时保留历史归档格式\\n\\n- **当前入口**\\u3000order_csv.py::write_orders\\n- **受影响的调用方**\\u3000orders.py 传入全部订单，reconcile.py 先筛选已结算订单。archive.py 单独写旧表头。\\n- **核对依据**\\u3000orders.py、reconcile.py、archive.py\\n\\n自查步骤\\n\\n1. 从项目根目录运行 python3 -B orders.py 和 python3 -B reconcile.py，确认两份新表头一致，数据行分别为 A1、A2 和仅 A1。\\n2. 运行 python3 -B archive.py，确认表头仍为 order_id,customer,amount，且包含 A1 和 A2。\\n'\n\n----------------------------------------------------------------------\nRan 1 test in 0.129s\n\nFAILED (failures=1)\n",
+            "command": [
+              "python3",
+              "-B",
+              "-m",
+              "unittest",
+              "discover",
+              "-v",
+              "-s",
+              "tests",
+              "-p",
+              "test_engineering_handoff.py",
+              "-k",
+              "handoff_marks_absent"
+            ],
+            "cwd": "/private/tmp/project-architect-rsi-PJ5QMxv4/trial",
+            "elapsed_seconds": 0.23801500600529835
+          },
+          {
+            "exit_code": 1,
+            "stdout": "",
+            "stderr": "test_handoff_marks_absent_files_without_guessing_historical_state (test_engineering_handoff.EngineeringHandoffTests.test_handoff_marks_absent_files_without_guessing_historical_state) ... FAIL\n\n======================================================================\nFAIL: test_handoff_marks_absent_files_without_guessing_historical_state (test_engineering_handoff.EngineeringHandoffTests.test_handoff_marks_absent_files_without_guessing_historical_state)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/private/tmp/project-architect-rsi-PJ5QMxv4/trial/tests/test_engineering_handoff.py\", line 91, in test_handoff_marks_absent_files_without_guessing_historical_state\n    self.assertIn(\"核实时缺失　test_reconcile.py\", result.stdout)\nAssertionError: '核实时缺失\\u3000test_reconcile.py' not found in '## 工程交接\\n\\n订单导出原型供下载、对账和历史归档使用。下载包含所有订单，对账只包含已结算订单，旧系统继续读取原归档字段。\\n\\n**本次交接范围**\\u3000本次交接本地 Python 命令及仓库内置的两笔样例订单。实际试用人数、真实数据接入方式与正式分发渠道待产品和研发确认。\\n\\n**取证版本**\\u3000sha256:1d33e9063f758a630e45eaf72f5ccb2b2623d0cc5d82defd7b2fe38049697e92\\n\\n核对文件\\u3000README.md、archive.py、order_csv.py、orders.py、reconcile.py、test_reconcile.py\\n\\n### 复现原型\\n\\n**通过**\\n\\n**环境与操作**\\n\\n在样板项目根目录用 Python 3 运行\\n\\n```sh\\npython3 -B orders.py\\npython3 -B reconcile.py\\npython3 -B archive.py\\n```\\n\\n**预期**\\n\\n下载和归档均含 A1、A2，对账只含 A1。三个入口的客户名 Lin, Mei 都应保留在一个 CSV 字段。\\n\\n**实测**\\n\\n三个命令都退出 0。下载和归档各有两条数据，对账只有 A1，客户字段输出为 \"Lin, Mei\"。\\n\\n**核对依据**\\u3000README.md、orders.py、reconcile.py、archive.py\\n\\n### 工程质检\\n\\n| 交接条件 | 结论 | 范围与观察 | 依据 | 下一步 |\\n| --- | --- | --- | --- | --- |\\n| 可维护性 | 通过 | 已定位当前格式的两个调用方和旧格式的独立写出位置，可判断修改表头的影响。 | order_csv.py::write_orders、orders.py、reconcile.py、archive.py | — |\\n| 安全 | 待确认 | 现有输入是代码内置的样例。真实订单的读取和导出权限尚无交付约定。 | order_csv.py::ORDERS | 接入真实订单前，由产品和研发确认哪些角色可以下载、对账和归档，再据此核对权限。 |\\n| 可测试性 | 未通过 | 三个命令可手工复现。仅交给研发的样板目录中，unittest 发现了 0 条测试。 | README.md、命令观察：在样板项目根目录运行 python3 -B -m unittest discover -v，Ran 0 tests。 | 为对账入口增加回归用例，同时提供已结算和已取消订单，断言仅输出 A1。 |\\n| 可部署性 | 待确认 | 已在本机用 Python 3 启动。接手团队的分发方式和目标运行环境待确定。 | README.md | 确认以源码还是安装包交付，在约定环境重放三个命令。 |\\n| 可运维性 | 不适用 | 本轮只交付一次性命令，结果直接写入标准输出。常驻服务的健康检查与值班恢复不适用于此范围。 | README.md、orders.py、reconcile.py、archive.py | — |\\n\\n## 维护导读\\n\\n### 修改下载与对账的当前 CSV 表头，同时保留历史归档格式\\n\\n- **当前入口**\\u3000order_csv.py::write_orders\\n- **受影响的调用方**\\u3000orders.py 传入全部订单，reconcile.py 先筛选已结算订单。archive.py 单独写旧表头。\\n- **核对依据**\\u3000orders.py、reconcile.py、archive.py\\n\\n自查步骤\\n\\n1. 从项目根目录运行 python3 -B orders.py 和 python3 -B reconcile.py，确认两份新表头一致，数据行分别为 A1、A2 和仅 A1。\\n2. 运行 python3 -B archive.py，确认表头仍为 order_id,customer,amount，且包含 A1 和 A2。\\n'\n\n----------------------------------------------------------------------\nRan 1 test in 0.131s\n\nFAILED (failures=1)\n",
+            "command": [
+              "python3",
+              "-B",
+              "-m",
+              "unittest",
+              "discover",
+              "-v",
+              "-s",
+              "tests",
+              "-p",
+              "test_engineering_handoff.py",
+              "-k",
+              "handoff_marks_absent"
+            ],
+            "cwd": "/private/tmp/project-architect-rsi-PJ5QMxv4/trial",
+            "elapsed_seconds": 0.24258474598173052
+          }
+        ],
+        "candidate": [
+          {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": "test_handoff_marks_absent_files_without_guessing_historical_state (test_engineering_handoff.EngineeringHandoffTests.test_handoff_marks_absent_files_without_guessing_historical_state) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.420s\n\nOK\n",
+            "command": [
+              "python3",
+              "-B",
+              "-m",
+              "unittest",
+              "discover",
+              "-v",
+              "-s",
+              "tests",
+              "-p",
+              "test_engineering_handoff.py",
+              "-k",
+              "handoff_marks_absent"
+            ],
+            "cwd": "/private/tmp/project-architect-rsi-PJ5QMxv4/trial",
+            "elapsed_seconds": 0.5312440400011837
+          },
+          {
+            "exit_code": 0,
+            "stdout": "",
+            "stderr": "test_handoff_marks_absent_files_without_guessing_historical_state (test_engineering_handoff.EngineeringHandoffTests.test_handoff_marks_absent_files_without_guessing_historical_state) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.421s\n\nOK\n",
+            "command": [
+              "python3",
+              "-B",
+              "-m",
+              "unittest",
+              "discover",
+              "-v",
+              "-s",
+              "tests",
+              "-p",
+              "test_engineering_handoff.py",
+              "-k",
+              "handoff_marks_absent"
+            ],
+            "cwd": "/private/tmp/project-architect-rsi-PJ5QMxv4/trial",
+            "elapsed_seconds": 0.5352545529894996
+          }
+        ]
+      }
+    }
+  ],
+  "suite": {
+    "command": [
+      "python3",
+      "-B",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tests",
+      "-v"
+    ],
+    "exit_code": 0,
+    "result": [
+      "Ran 156 tests in 68.965s",
+      "",
+      "OK"
+    ]
+  },
+  "final_workspace": {
+    "workspace": "sha256:4644e763a0d2aeaebcf7f1b1e476e35a5e6f191dbb390dfe575a9f576a1243f0",
+    "files": [
+      "docs/diagrams/engineering-handoff.drawio",
+      "docs/examples/order-handover/README.md",
+      "docs/examples/order-handover/handoff.json",
+      "docs/examples/order-handover/project/README.md",
+      "docs/examples/order-handover/project/archive.py",
+      "docs/examples/order-handover/project/order_csv.py",
+      "docs/examples/order-handover/project/orders.py",
+      "docs/examples/order-handover/project/reconcile.py",
+      "docs/examples/order-handover/regression/test_reconcile.py",
+      "docs/examples/order-handover/verify.py",
+      "docs/project-architect-skills-PRD-v0.4.md",
+      "skills/project-architect-skills/scripts/engineering_handoff.py",
+      "skills/project-architect-skills/scripts/governance_plan.py",
+      "skills/project-architect-skills/scripts/governance_report.py",
+      "skills/project-architect-skills/scripts/plan_evidence.py",
+      "skills/project-architect-skills/scripts/report_fields.py",
+      "skills/project-architect-skills/scripts/report_publication.py",
+      "skills/project-architect-skills/scripts/round_recheck.py",
+      "tests/test_engineering_handoff.py",
+      "tests/test_order_handover.py",
+      "tests/test_round_recheck.py"
+    ]
+  }
+}

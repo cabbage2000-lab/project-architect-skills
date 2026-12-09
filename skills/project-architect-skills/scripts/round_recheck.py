@@ -36,15 +36,32 @@ def workspace_snapshot(paths, root):
     return {"workspace": "sha256:" + hashlib.sha256(data).hexdigest(), "files": sorted(files)}
 
 
-def verify_workspace(block, root, default_files=None):
+def verify_workspace(block, root, default_files=None, *, require_signature=False):
     if not isinstance(block, dict):
         return
     files = block.get("files", default_files)
     workspace = block.get("workspace")
-    if files and isinstance(workspace, str) and workspace.startswith("sha256:"):
+    if require_signature or (files and isinstance(workspace, str) and workspace.startswith("sha256:")):
         names = text_list(files, "workspace.files", preserve_lines=True)
         if workspace != workspace_snapshot(names, root)["workspace"]:
             raise ValueError("验收文件在取证后已变化，请在当前工作区重放用例并更新工作区签名")
+
+
+def verify_delivery_workspace(inspection, final, root):
+    if final is None:
+        verify_workspace(inspection, root)
+        return
+    if not isinstance(final, dict):
+        raise ValueError("final_check 需要工作区和用例记录")
+    initial_files = inspection.get("files")
+    if initial_files is not None:
+        initial_names = text_list(initial_files, "inspection.files", preserve_lines=True)
+        final_names = text_list(final.get("files", initial_names), "final_check.files", preserve_lines=True)
+        missing = set(map(Path, initial_names)) - set(map(Path, final_names))
+        if missing:
+            raise ValueError("final_check.files 遗漏初检验收文件：" + "、".join(map(str, sorted(missing))))
+    initial_id = required_text(inspection.get("workspace"), "inspection.workspace")
+    verify_workspace(final, root, initial_files, require_signature=bool(initial_files) and initial_id.startswith("sha256:"))
 
 
 def outcome(row, field):
@@ -278,7 +295,8 @@ def round_summary(counts, scope, limits, lines, heading, *, replay_ok):
     counts_text = "，".join(f"{label} {counts[label]} 项" for label in labels if counts[label])
     if not counts_text:
         counts_text = "已核对的用例均通过" if counts[PASS] else "本轮没有可判定的用例"
-    if (counts[PASS] or counts["已修复"]) and replay_ok and not limits and not any(counts[label] for label in open_states):
+    has_pending = bool(limits) or any(counts[label] for label in open_states)
+    if replay_ok and (counts[PASS] or counts["已修复"]) and not has_pending:
         counts_text += "。本轮暂无需要修复的问题"
     summary = [f"{heading}（{scope}）。{counts_text}。"]
     if limits:
@@ -346,14 +364,6 @@ def round_result(plan, final=None, reviews=(), *, show_cases=True, replay_ok=Tru
     inspection = plan["inspection"]
     initial = observations(inspection, "inspection")
     cases = initial if final is None else observations(final, "final_check", initial)
-    if final is not None and inspection.get("files"):
-        initial_files = {Path(name) for name in inspection["files"]}
-        final_files = {Path(name) for name in final.get("files", inspection["files"])}
-        missing = sorted(str(name) for name in initial_files - final_files)
-        if missing:
-            raise ValueError("final_check.files 遗漏初检验收文件：" + "、".join(missing))
-        if inspection["workspace"].startswith("sha256:") and not final["workspace"].startswith("sha256:"):
-            raise ValueError("final_check.workspace 需要沿用初检的内容签名")
     coverage = plan["coverage"]
     if final is not None:
         coverage = delivery_coverage(coverage, cases, final)

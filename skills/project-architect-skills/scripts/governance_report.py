@@ -20,7 +20,7 @@ from necessary_docs import COLLECTION_TOPICS, PENDING, required_text, table_row,
 from plan_evidence import check_sources, location_issue
 from report_fields import labeled_fields, records
 from report_publication import REPORT_PATH, managed_body, managed_report, matches, refresh_managed, round_footer
-from round_recheck import round_result, verify_workspace
+from round_recheck import round_result, verify_delivery_workspace
 
 
 PASSED = "通过"
@@ -425,7 +425,7 @@ def main():
         if needs_current_workspace and isinstance(record, dict) and isinstance(record.get("plan"), dict):
             inspection = record["plan"].get("inspection")
             if isinstance(inspection, dict):
-                verify_workspace(record.get("final_check", inspection), Path.cwd(), inspection.get("files"))
+                verify_delivery_workspace(inspection, record.get("final_check"), Path.cwd())
         if args.handoff:
             section = handoff_section(record, Path.cwd())
             # 修复前也可交接当前原型；仅已复核的改动能作为改后入口。

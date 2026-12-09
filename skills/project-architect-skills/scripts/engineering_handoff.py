@@ -78,9 +78,19 @@ def snapshot_note(snapshot, root, *, current):
     if not isinstance(workspace, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", workspace):
         raise ValueError("handoff.snapshot.workspace 需要 --workspace 生成的 SHA256 签名")
     files = text_list(snapshot.get("files"), "handoff.snapshot.files", preserve_lines=True)
-    if current:
-        verify_workspace(snapshot, root)
-    return f"**取证版本**　{workspace}\n\n核对文件　" + "、".join(files)
+    heading = f"**取证版本**　{workspace}"
+    if not current:
+        return heading + "\n\n签名范围（含缺失路径）　" + "、".join(files)
+    verify_workspace(snapshot, root)
+    present, absent = [], []
+    for name in files:
+        (present if (root / name).is_file() else absent).append(name)
+    lines = [heading]
+    if present:
+        lines.append("核实时存在　" + "、".join(present))
+    if absent:
+        lines.append("核实时缺失　" + "、".join(absent))
+    return "\n\n".join(lines)
 
 
 def handoff_section(record, root, *, current=True):
