@@ -91,7 +91,7 @@ WorkBuddy 使用 `.codebuddy/` 项目级代码开发配置时，复制到 `.code
 
 ## 更多用法
 
-单独调用 Skill 会准备工程交接说明，包括怎样复现原型、从哪里改，以及安全、测试、部署和运维还需确认什么。[工程交接流程](skills/project-architect-skills/references/engineering-handoff.md)
+单独调用 Skill 会准备工程交接说明，列出已确认的产品规则、出处和实测结果。可以直接问「研发能接手本地样例了吗？要交给真实用户还缺什么？」。要求保存交接后，新会话可以问「只复检上次缺的对账测试」，查看本次结果和其余待确认项。[工程交接与复检](skills/project-architect-skills/references/engineering-handoff.md)
 
 手上只有需求文档时，可以先让助手拟一份开工方案。需要验收现有功能时，也可以点名补一条回归测试。[根据 PRD 开工](skills/project-architect-skills/references/project-kickoff.md) · [补关键回归用例](skills/project-architect-skills/agents/behavior-verification-expert.md#补关键回归用例)
 

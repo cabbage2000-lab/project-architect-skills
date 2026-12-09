@@ -10,6 +10,7 @@ from pathlib import Path
 
 
 REPORT_PATH = Path("docs/project-architect-report.md")
+HANDOFF_PATH = Path("docs/project-architect-handoff.md")
 ROUND_MARKER = "<!-- project-architect-recheck-v1 "
 
 
@@ -32,23 +33,26 @@ def round_footer(state):
     return ROUND_MARKER + data + " -->"
 
 
-def previous_report(root):
-    """Return the published version and its replay data. Manual reports stay opaque."""
-    path = root / REPORT_PATH
+def read_published(path):
+    """Read the version, replay state and visible report from the same managed file."""
     if path.parent.is_symlink() or path.is_symlink() or not path.is_file():
-        return None, None
+        return None, None, None
     try:
         content = path.read_bytes()
         body = managed_body(content)
         if body is None:
-            return None, None
+            return None, None, None
         version = hashlib.sha256(content).hexdigest()
-        last = body.rstrip(b"\n").rsplit(b"\n", 1)[-1].decode("utf-8")
+        visible, _, last = body.decode("utf-8").rstrip("\n").rpartition("\n")
         if last.startswith(ROUND_MARKER) and last.endswith(" -->"):
-            return version, json.loads(last[len(ROUND_MARKER):-4])
-        return version, None
+            return version, json.loads(last[len(ROUND_MARKER):-4]), visible.rstrip("\n")
+        return version, None, body.decode("utf-8")
     except (OSError, ValueError):
-        return None, None
+        return None, None, None
+
+
+def previous_report(root):
+    return read_published(root / REPORT_PATH)[:2]
 
 
 def replace_with_backup(source, target, backup):

@@ -88,7 +88,7 @@ Ask “Which command or file shows the problem?” to see the evidence. Ask “C
 
 ## More uses
 
-Calling the skill without arguments prepares an engineering handoff. It covers how to reproduce the prototype, where to make changes, and open questions about security, testing, deployment, and operations. [Engineering handoff workflow](skills/project-architect-skills/references/engineering-handoff.md)
+Calling the skill without arguments prepares an engineering handoff with confirmed product rules, their sources, and observed behavior. Ask “Can engineering take over the local demo? What would block distribution to real users?” After saving the handoff, a new session can recheck one finding, such as the missing reconciliation test, and show which questions remain open. [Engineering handoff and follow-up checks](skills/project-architect-skills/references/engineering-handoff.md)
 
 If you only have a requirements document, ask for a project kickoff plan. If a feature already works, you can ask for a regression test that will catch a change in its behavior. [Start from a PRD](skills/project-architect-skills/references/project-kickoff.md) · [Add a regression test](skills/project-architect-skills/agents/behavior-verification-expert.md#补关键回归用例)
 

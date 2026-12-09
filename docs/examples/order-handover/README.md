@@ -13,6 +13,8 @@ python3 -B docs/examples/order-handover/verify.py docs/examples/order-handover/p
 
 下载与归档各有两笔订单，对账只有已结算的 A1。交接说明会同时显示原型运行通过、可测试性未通过，以及安全和正式分发条件待确认。供观察员使用的验收脚本位于交接目录外，接手者在 `project/` 内运行 `python3 -B -m unittest discover -v` 会发现 0 项测试。真人演练时观察员留存示例记录，只向参与者提供当前题目要求的材料。
 
+同一份说明会分别判断两个目标。本地接手所需的运行、产品规则和维护入口均已核实。真实分发还缺对账回归用例，角色权限与目标环境待确认。对账规则的出处是项目 README 第 8 行，运行结果可与订单号 A1 独立对照。
+
 ## 在接手副本补一条对账回归
 
 从 Skill 仓库根目录另开一份副本。先看交接时的测试基线，再加入研发日常运行的用例。
@@ -26,6 +28,8 @@ cp docs/examples/order-handover/regression/test_reconcile.py "$receiver/"
 ```
 
 首次显示 `Ran 0 tests`。补齐后显示 `Ran 1 test` 和 `OK`。只在这份副本里把 `reconcile.py` 中的筛选条件改成 `!= "settled"`，重跑最后一条命令，应退出 1 并在断言差异中看到 A2。恢复 `== "settled"` 后再次通过。交接记录里的可测试性据此重新判定，并对最新工作区取签名。独立试点仍从下面的原始基线开始。
+
+要演练跨会话复检，在复制测试前先从接手副本用 `--handoff --write` 保存交接。补测后新开会话，读取 `--previous-handoff`，只复检 `testing`。保存后应看到测试已解决，真实分发因权限和环境仍为待确认。复检命令、输入和版本字段见[复检交接缺口](../../../skills/project-architect-skills/references/engineering-handoff.md#保存与复检交接缺口)。
 
 ## 准备与验收
 

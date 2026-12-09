@@ -21,11 +21,26 @@
 
 ## 生成交接说明
 
-在目标仓库根目录运行 `python3 -B <本 Skill 目录>/scripts/governance_report.py --handoff <记录.json>`，或从标准输入传入 JSON。默认在会话交付。要求保存时按目标项目的现有交接入口写入。组合质检时，将同一份 `handoff` 和 `guide` 加入[完整报告记录](execution-and-handover.md#完整治理报告)，沿用已有发布和复检机制。
+在目标仓库根目录运行 `python3 -B <本 Skill 目录>/scripts/governance_report.py --handoff <记录.json>`，或从标准输入传入 JSON。默认在会话交付。组合质检时，将同一份 `handoff` 和 `guide` 加入[完整报告记录](execution-and-handover.md#完整治理报告)。
 
 - `handoff.prototype` 写使用者、场景和关键业务预期。`handoff.scope` 写交付形态、已知试用范围和未核实的边界。
+- `handoff.rules` 逐条写会影响接手者修改或验收的业务规则。例如 `{"rule":"对账只含已结算订单","basis":{"kind":"产品约定","source":"README.md:8"}}`。沿用行为验证中已核实的预期出处。`kind` 取「产品约定」「认可的验收样例」或「产品确认」。当面确认可用 `source: "观察：产品负责人确认……"` 记录原话。引用外部资料时先核实正文。仅见于源码、测试或命令输出的表现放入实测；产品尚未认可时省略该规则的 `basis`，可用 `check` 写下一步如何确认。出处不可读时该条显示待确认，其他独立结论照常交付。
+- 从用户指定的目标选取必要条件，使用如 `"goal":{"name":"研发在本地接手样例","requires":["run","rules","maintainability"]}` 的记录。可选标识为 `run`、`rules`、五项工程条件及 `guide_replay`（正式移交的独立复验）。涉及真实数据分发时核对实际角色、分发环境以及适用的测试和运维条件；已有证据只覆盖本地环境时，相应条件记「待确认」。脚本按所列条件判断：有已证实失败为「受阻」，缺证据或必要条件记为不适用时为「待确认」，均已验证才为「可以交付」。首段只回答本次目标，全部五项结论仍保留在下文。未约定目标时不推测交付范围。
 - 会留存或转交运行结论时，可在实跑当时用 `governance_plan.py --workspace 文件… --json` 获取 `workspace` 和 `files`，将输出放入 `handoff.snapshot`。列入实际用到的源码、样例和检查文件，包括本次专门核实为缺失的路径。签名只覆盖所列路径。用 `--handoff` 交接或用 `--write` 发布组合报告时，脚本复算签名。文件变化后需重跑受影响的检查，更新实测和签名。无签名的旧记录仍可读取，直接输出完整报告可查阅历史取证版本。
 - `handoff.run` 含 `status`。实跑通过或确认失败时填「通过」或「未通过」，并填 `operation`、`expected`、`observed` 和 `evidence`。未能核实预期或运行条件时填「待确认」，保留已知操作和观察。未通过和待确认都用 `next` 写明卡点及下一步。
+- 同时问几个交付目标时，`goal` 可传上述对象组成的数组，各目标分别判定，只需取证一次。某个目标只依赖部分业务规则时，在 `requires` 列出对应的 `rule:业务规则原文`。
 - `handoff.quality` 用 `maintainability`、`security`、`testing`、`deployment`、`operations` 对应五项条件。每项填 `status`、`detail`（核对范围与观察）。「通过」「未通过」「不适用」都需要非空 `evidence`，「待确认」可附已有依据。「未通过」「待确认」都要填 `next`。不适用时在 `detail` 说明理由。每项结论仅对写明的范围有效。
 - `evidence` 是出处数组，优先使用目标仓库内的路径、行号或符号；实跑输出或产品方确认可用「命令观察：」「观察：」注明来源。脚本校验本地引用和字段，实际取证由执行者完成。
 - 同一记录顶层的 `guide` 是数组。每项用字符串写 `task`、`entry`、`callers`（调用方及影响合写为一段），用字符串数组写 `evidence` 与 `checks`。没有可定位的入口时给空数组并在 `guide_limit` 说明缺少的资料。正式移交的 `guide_replay` 字段见[维护导读独立复验](execution-and-handover.md#维护导读独立复验)。
+
+## 保存与复检交接缺口
+
+用户要求保存本次独立交接时，运行 `governance_report.py --handoff --write 记录.json`。成功时返回 `docs/project-architect-handoff.md`，内含接手说明与可恢复的缺口记录。可从项目现有交接入口链接这份报告。只看机器可读的基线时，对独立记录用 `--state`。运行和工程条件中的未通过、待确认项可填 `check`，写接手者能复做的操作和判定标准，省略时沿用 `next`。产品规则缺少出处时也会留作待核实事项。
+
+同一工程条件有多件能独立解决的事时，在该条件的 `gaps` 数组分列。每条填 `target`（问题名）、`status`、`detail` 和 `next`，可填 `check`。已证实失败的子项还需 `evidence`。例如部署的「交付方式」和「目标环境」可以分别跟进，确认前一项后，后一项继续显示待确认。
+
+1. 在新会话从目标仓库运行 `governance_plan.py --previous-handoff`，读取 `base`（上次保存版本）和 `items`。根据提问选择对应的标识，查看原结论、观察和核对方法。返回 `null` 时，查用户留存的交接材料；缺少可读基线时只报告当前事实。
+2. 按该项的 `check` 取得本轮证据，只为实际核实的项填写 `updates`。每项含 `target`（原标识）、`status`（通过／未通过／待确认）、`operation`、`observed`。通过或未通过需要可定位的 `evidence`。后续核对方法有变化时补 `next`。确认原先待定的产品规则还要给出 `basis`。可附本轮实测时的顶层 `snapshot`。
+3. 运行 `governance_report.py --recheck-handoff 复检.json`。输入形如 `{"base":"上一步读到的版本","updates":[{"target":"testing","status":"通过","operation":"在接手副本运行常规测试并验证错误筛选会失败","observed":"发现一条对账用例，改反筛选时断言拦住 A2","evidence":["test_reconcile.py"]}]}`。仅在有实际结果时这样填写。报告列出本轮结果及尚未复检的事项。用户要求更新记录时加 `--write`。保存版本已变化时，先重新读取缺口并核对本次实测是否仍适用。若用户改为移交新的范围，重新交付完整记录；显式替换旧交接时带上读取的 `base`。
+
+复检后的目标结论综合各条件最近一次取证，并注明沿用的缺口。当前报告可展开查阅历史版本。补验正式移交的独立接手时，在复检输入顶层附上本轮的 `guide` 和 `guide_replay`，沿用独立接手判据。

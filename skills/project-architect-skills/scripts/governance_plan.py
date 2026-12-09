@@ -8,7 +8,7 @@ from pathlib import Path
 from inspection_coverage import coverage_lines
 from necessary_docs import PENDING, required_text, table_row, text_list
 from plan_evidence import check_sources
-from report_publication import REPORT_PATH, previous_report
+from report_publication import HANDOFF_PATH, REPORT_PATH, previous_report, read_published
 from round_recheck import DEFERRED, OPTIONAL, plan_candidates, verify_workspace, workspace_snapshot
 
 
@@ -148,6 +148,7 @@ def main():
     parser.add_argument("record", nargs="?", type=Path, help="治理候选 JSON，默认读取标准输入")
     read = parser.add_mutually_exclusive_group()
     read.add_argument("--previous", action="store_true", help="只读输出上轮可重放记录，没有记录时返回 null")
+    read.add_argument("--previous-handoff", action="store_true", help="只读输出已保存的独立交接缺口和报告版本")
     read.add_argument("--workspace", nargs="+", metavar="FILE", help="标识本轮验收文件的实际内容，含未提交编辑")
     parser.add_argument("--preview", action="store_true", help="预览拟治理事项并在有入选项时提示授权")
     parser.add_argument("--json", action="store_true", help="返回计划及其 Markdown，配合 --workspace 则返回签名和文件清单")
@@ -155,6 +156,11 @@ def main():
     try:
         if args.previous:
             print(json.dumps(previous_report(Path.cwd())[1], ensure_ascii=False))
+            return
+        if args.previous_handoff:
+            version, state, _ = read_published(Path.cwd() / HANDOFF_PATH)
+            packet = {"base": version, **state} if isinstance(state, dict) and "items" in state else None
+            print(json.dumps(packet, ensure_ascii=False))
             return
         if args.workspace:
             snapshot = workspace_snapshot(args.workspace, Path.cwd())

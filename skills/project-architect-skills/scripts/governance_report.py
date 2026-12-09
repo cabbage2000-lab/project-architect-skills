@@ -13,13 +13,14 @@ from typing import NamedTuple, Optional
 
 from behavior_verification import CHECKS as BEHAVIOR_CHECKS
 from directory_structure import GENERATED, GENERATED_LABEL
-from engineering_handoff import handoff_section
+from engineering_handoff import handoff_assessment, handoff_section, recheck_handoff
 from governance_plan import DEFERRED, UNVERIFIED, prepare_plan
 from inspection_coverage import coverage_units
 from necessary_docs import COLLECTION_TOPICS, PENDING, required_text, table_row, text_list
 from plan_evidence import check_sources, location_issue
 from report_fields import labeled_fields, records
-from report_publication import REPORT_PATH, managed_body, managed_report, matches, refresh_managed, round_footer
+from report_publication import (HANDOFF_PATH, REPORT_PATH, managed_body, managed_report, matches,
+                                read_published, refresh_managed, round_footer)
 from round_recheck import round_result, verify_delivery_workspace
 
 
@@ -365,8 +366,7 @@ def render_report(record, *, current=False):
     return "\n\n".join(section for section in sections if section) + "\n"
 
 
-def publish_report(report, expected_version=...):
-    path = REPORT_PATH
+def publish_report(report, expected_version=..., *, path=REPORT_PATH):
     if path.parent.is_symlink() or path.is_symlink():
         return False
     before = None
@@ -410,12 +410,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("record", nargs="?", type=Path, help="治理报告 JSON，默认读取标准输入")
     output = parser.add_mutually_exclusive_group()
-    output.add_argument("--write", action="store_true", help="将报告写入当前仓库，无法安全写入时输出全文")
+    parser.add_argument("--write", action="store_true", help="将报告写入当前仓库，无法安全写入时输出全文")
     output.add_argument("--guide-only", action="store_true", help="仅在标准输出交付当前工作区的维护导读")
     output.add_argument("--handoff", action="store_true", help="输出原型复现、五项交接条件及维护导读")
+    output.add_argument("--recheck-handoff", action="store_true", help="用本轮实测更新已保存的交接缺口")
     output.add_argument("--summary", action="store_true", help="交付当前阶段的初检、收尾复检或跨轮对照摘要")
     output.add_argument("--state", action="store_true", help="只读输出本轮对照记录，用于会话内复检")
     args = parser.parse_args()
+    if args.write and (args.guide_only or args.summary or args.state):
+        parser.error("--write 只能与完整报告、--handoff 或 --recheck-handoff 合用")
+    path = REPORT_PATH
+    expected_version = ...
     try:
         if args.record is None:
             record = json.load(sys.stdin)
@@ -426,11 +431,34 @@ def main():
             inspection = record["plan"].get("inspection")
             if isinstance(inspection, dict):
                 verify_delivery_workspace(inspection, record.get("final_check"), Path.cwd())
-        if args.handoff:
-            section = handoff_section(record, Path.cwd())
+        standalone = isinstance(record, dict) and "handoff" in record and "plan" not in record
+        if args.recheck_handoff:
+            path = HANDOFF_PATH
+            version, previous, history = read_published(path)
+            if not isinstance(previous, dict) or "items" not in previous:
+                raise ValueError("未找到已保存的独立交接记录，请先保存交接基线")
+            if not isinstance(record, dict) or record.get("base") != version:
+                raise ValueError("交接版本不符，请用 --previous-handoff 读取当前缺口并核对本轮结果")
+            section, state = recheck_handoff(record, previous, Path.cwd(), guide_replay)
+            report = section + "\n"
+            expected_version = version
+            if args.write:
+                heading, _, earlier = history.partition("\n")
+                title = "初次交接" if heading == "## 工程交接" else "此前复检"
+                report += f"\n<details>\n<summary>{title}记录（历史版本）</summary>\n\n"
+                report += earlier.strip() + "\n\n</details>\n\n" + round_footer(state) + "\n"
+        elif args.handoff or (standalone and (args.state or args.write)):
             # 修复前也可交接当前原型；仅已复核的改动能作为改后入口。
             passed = delivery(record).passed if record.get("reviews") or "final_check" in record else set()
-            report = section + "\n\n" + render_guide(record, passed) + "\n"
+            guide = render_guide(record, passed)
+            section, state = handoff_assessment(record, Path.cwd())
+            report = section + "\n\n" + guide + "\n"
+            if args.state:
+                report = json.dumps(state, ensure_ascii=False) + "\n"
+            if args.write:
+                path = HANDOFF_PATH
+                expected_version = record.get("base")
+                report += "\n" + round_footer(state) + "\n"
         elif args.guide_only:
             report = render_guide(record, set()) + "\n"
         elif args.summary:
@@ -439,16 +467,18 @@ def main():
             report = json.dumps(delivery(record).state, ensure_ascii=False) + "\n"
         else:
             report = render_report(record, current=args.write)
+            if args.write:
+                expected_version = record["plan"].get("report_base", ...)
     except (OSError, ValueError) as error:
         parser.exit(2, f"治理报告无法汇总（{error}）\n")
     if args.write:
         try:
-            if publish_report(report, record["plan"].get("report_base", ...)):
-                print(REPORT_PATH)
+            if publish_report(report, expected_version, path=path):
+                print(path)
                 return
-            print(f"保留已有的 {REPORT_PATH}，会话默认交付质检摘要。", file=sys.stderr)
+            print(f"保留已有的 {path}，本次报告返回标准输出。", file=sys.stderr)
         except OSError as error:
-            print(f"无法写入 {REPORT_PATH}（{error}），会话默认交付质检摘要。", file=sys.stderr)
+            print(f"无法写入 {path}（{error}），本次报告返回标准输出。", file=sys.stderr)
     sys.stdout.write(report)
 
 
