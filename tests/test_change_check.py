@@ -80,6 +80,35 @@ class ChangeCheckTests(unittest.TestCase):
         self.assertEqual(self.scope(), {"mode": "worktree", "head": head, "changes": []})
         self.assertEqual(self.scope("--range", "HEAD..HEAD")["changes"], [])
 
+    def test_staged_snapshot_tracks_only_index_including_unborn_and_rename(self):
+        self.write("old", "original")
+        self.git("add", "old")
+        self.write("untracked", "draft")
+        self.assertEqual(self.scope("--staged"), {"mode": "staged", "head": None,
+                                                   "changes": [{"status": "A", "path": "old"}]})
+        self.git("commit", "-qm", "first")
+        self.git("mv", "old", "new")
+        self.write("new", "unstaged edit")
+        snapshot = self.scope("--review", "--staged")
+        self.assertEqual(snapshot["changes"], [{"status": "R100", "old_path": "old", "path": "new"}])
+        before = self.scope("--review")
+        self.write("new", "another edit")
+        self.assertEqual(snapshot, self.scope("--review", "--staged"))
+        self.assertNotEqual(before["version"], self.scope("--review")["version"])
+        self.git("add", "new")
+        self.assertNotEqual(snapshot["version"], self.scope("--review", "--staged")["version"])
+        bad = self.run_check("--range", "HEAD..HEAD", "--staged")
+        self.assertEqual((bad.returncode, bad.stdout), (2, ""))
+
+    def test_review_pins_untracked_contents_and_does_not_follow_links(self):
+        self.write("new", "one")
+        (self.root / "link").symlink_to("missing")
+        first = self.scope("--review")
+        self.write("new", "two")
+        self.assertNotEqual(first["version"], self.scope("--review")["version"])
+        self.write("new", "one")
+        self.assertEqual(first, self.scope("--review"))
+
     def test_ranges_pin_the_selected_trees_and_resolve_merge_base(self):
         self.write("old", "contents to rename")
         initial = self.commit("base")
@@ -102,6 +131,10 @@ class ChangeCheckTests(unittest.TestCase):
         endpoints = self.scope("--range", "main..feature")
         self.assertEqual((endpoints["base"], endpoints["target"]), (main, feature))
         self.assertCountEqual(endpoints["changes"], [rename, {"status": "D", "path": "only-on-main"}])
+        pinned = self.scope("--range", "main...feature", "--review")
+        self.assertEqual((pinned["left"], pinned["base"], pinned["target"]), (main, initial, feature))
+        self.write(new, "later edit")
+        self.assertEqual(pinned, self.scope("--range", "main...feature", "--review"))
 
     def test_unmerged_path_stays_visible(self):
         self.write("rule", "base\n")

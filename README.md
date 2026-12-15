@@ -52,6 +52,21 @@ For a WorkBuddy project using `.codebuddy/` configuration, copy the skill into `
 
 > I asked AI to rename a column in a downloadable file. Check what this change affects, especially features that read the file, their tests, and the usage instructions.
 
+### Local code review
+
+| Scope | Example request |
+| --- | --- |
+| All uncommitted changes | Use project-architect-skills for a pre-commit code review. Focus on reconciliation rules and regression tests. |
+| Index only | Review only staged changes. Will this commit break downloads? |
+| Current or named branch | Review the current branch against main. Or review feature/order against main. |
+| Fixes | Independently re-review the previous P0 and P1 findings. Replay the original cases and list anything left unchecked. |
+
+Reviews are read-only by default. They check for missing or stale explanations, deviations from project layout and coding conventions, complex branches and opportunities to reuse existing code. The report separates **defects and risks**, **engineering suggestions** and **open questions**. Only defects receive P0–P3 priorities. Suggestions identify the maintenance cost, supporting evidence and a concrete improvement.
+
+Branch reviews compare the local merge base with the target commit without switching branches. The skill reports when a fresh review context is unavailable.
+
+For a follow-up in the same chat, ask for a re-review. To resume in a new chat, ask the reviewer to save the record to a new file outside the repository, such as `/tmp/orders-review.json`. Then ask for an independent re-review using that file. [Review criteria](skills/project-architect-skills/references/code-review.md) · [Re-review and saved records](skills/project-architect-skills/references/code-review-recheck.md) · [20 local practice branches](docs/examples/code-review/README.md)
+
 ### Fill gaps in handoff documentation
 
 #### Find out which documents are missing

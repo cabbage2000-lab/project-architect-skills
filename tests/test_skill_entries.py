@@ -12,6 +12,16 @@ class SkillEntryTests(unittest.TestCase):
                 self.assertFalse(entry.readlink().is_absolute())
                 self.assertEqual(entry.resolve(strict=True), source)
 
+    def test_local_review_routes_and_dependencies_are_in_the_skill_package(self):
+        source = Path(__file__).resolve().parents[1] / "skills/project-architect-skills"
+        entry = (source / "SKILL.md").read_text(encoding="utf-8")
+        for path in ("agents/code-review-expert.md", "references/code-review.md",
+                     "references/code-review-recheck.md"):
+            self.assertIn(f"]({path})", entry)
+            self.assertTrue((source / path).is_file())
+        for name in ("code_review.py", "change_check.py", "git_evidence.py", "report_fields.py"):
+            self.assertTrue((source / "scripts" / name).is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -6,6 +6,7 @@
 
 ```sh
 python3 -B <Skill目录>/scripts/change_check.py
+python3 -B <Skill目录>/scripts/change_check.py --staged
 python3 -B <Skill目录>/scripts/change_check.py --range 'HEAD~1..HEAD'
 python3 -B <Skill目录>/scripts/change_check.py --range 'main...feature'
 ```
@@ -14,10 +15,13 @@ JSON 的 `changes` 是取证清单。成功且为空时，报告比较范围和�
 
 | 范围 | 从哪一版取证 |
 | --- | --- |
+| 只审暂存区 | `--staged` 列出暂存区相对 HEAD 的实际差异，首次提交前按新增处理。用 `git diff --cached`、`git show ':路径'` 和 `git grep --cached` 查同版证据。排除未暂存内容与未跟踪文件。 |
 | 未提交改动 | 用 `git --no-optional-locks status --porcelain=v2 --untracked-files=all` 盘点。清单的两位状态分别表示暂存区和工作区，点表示该层未改。`git diff --cached` 看暂存版本，`git diff` 看工作区相对暂存区的变化。用 `git show ':路径'` 查暂存内容，用 `git grep --cached` 查该版引用。同一路径两层均改，或调用方修复仅存在于工作区时，说明单独提交暂存内容的结果。尚无首个提交时，已暂存文件按新增处理。 |
 | 提交范围 | 清单给出解析后的 `base` 和 `target`。用 `git diff <base> <target> -- <路径>` 读差异，用 `git grep -n -e <符号> <target> --` 和 `git show '<target>:路径'` 读同版调用方、文档和测试。删除或重命名时也查旧路径、旧符号和基线版本。当前工作区可能已包含后续修复。 |
 
 `??` 路径按新增内容核查。涉及私有手册或图件时，沿用项目的[保密文档约定](necessary-documents.md#保密文档)。遇到冲突、子模块版本变化或无法读取的二进制资料，写明可核实的部分和仍需取得的证据。
+
+用户要求[本地 Code Review](code-review.md)时，给上述范围命令追加 `--review` 取得审查版本。版本仅用于复核取证范围，审查者仍需阅读差异及实际调用方。
 
 ## 顺着一次行为变化核对
 

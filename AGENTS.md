@@ -14,7 +14,7 @@
 
 本项目提供一个可在 Codex、Claude Code 和 WorkBuddy 中使用的 Skill，用于核对交接文档、架构图、目录结构、代码异味和关键行为。修改 Skill 时，请编辑 `skills/project-architect-skills/` 下的源文件。各工具的项目级入口都通过相对符号链接指向该目录，位置与调用方式见 [README 快速开始](README.zh-CN.md#快速开始)。
 
-- `SKILL.md` 定义检查流程，按检查项路由到 `agents/` 下的五份专家定义。专家定义说明职责、取证方法和回传内容。
+- `SKILL.md` 定义检查流程，按检查项路由到 `agents/` 下的专家定义。专家定义说明职责、取证方法和回传内容。
 - `references/engineering-handoff.md` 定义原型交接的取证与交付。报告入口的 `--handoff` 复用维护导读，并通过 `scripts/engineering_handoff.py` 校验原型运行记录和五项交接条件。
 - `references/project-kickoff.md` 定义根据 PRD 开工时的技术调研、选型、目录设计和骨架验收。
 - `references/necessary-documents.md` 定义文档类别、各类检查项、状态标签和 JSON 检查记录的格式。
@@ -25,6 +25,7 @@
 - `references/behavior-verification.md` 定义真实入口及条件专项的取证方法。`scripts/behavior_verification.py` 校验单入口或共享业务规则的一组入口，并生成行为验证章节。
 - `references/git-change-history.md` 说明怎样用 `scripts/git_change_history.py` 提取本地热点和共变线索。
 - `references/change-check.md` 定义本次改动质检的取证与交付方式。`scripts/change_check.py` 列出未提交改动或指定 Git 提交范围。
+- `references/code-review.md` 和 `references/code-review-recheck.md` 定义本地审查和独立复审。`scripts/code_review.py` 校验版本、差异行和复审记录，输出报告或可续审的 JSON。
 - `references/governance-plan.md` 定义候选排序与纳入条件。`scripts/governance_plan.py` 校验并汇总本轮计划。
 - `references/execution-and-handover.md` 定义复核、回退、导读及交接时的独立复验。`scripts/governance_report.py` 汇总各阶段并交付报告。
 
