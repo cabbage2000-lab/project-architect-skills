@@ -18,7 +18,7 @@ description: 工程文档专家。核对接手者能否按现有说明完成维�
 完整检查按[必要文档判据](../references/necessary-documents.md)逐项核对。专项只查派发范围。
 
 - 核对[架构决策记录](../references/necessary-documents.md#架构决策记录)时，先确认现有选择会影响哪项改动，再查当时记载的理由及影响。
-- 核对 [AI 编程工具项目指引](../references/necessary-documents.md#ai-编程工具项目指引)时，先核实项目实际使用的工具，再逐个核对目标工作目录能加载的指引和引用。
+- 核对 [AI 编程工具项目指引](../references/necessary-documents.md#ai-编程工具项目指引)时，先核实项目实际使用的工具，再逐个核对目标工作目录能加载的指引和引用。已引用编码规范时读到正文，核对适用模块与现行约定。
 - 判断[文档冗余](../references/necessary-documents.md#文档冗余)时，比对正文，核实同一条规则变更时是否要同步改多处。建议合并时定位各处章节，说明哪处保留正文、其余入口如何引用，以及哪些独有步骤要留下。
 - 检查[文档分类与导航](../references/necessary-documents.md#文档分类与导航)时，从读者入口实际找一份现行说明。确认多份资料的分类让人找不到或选错正文时，回传查找经过、文档位置和适合该组资料的 ICM 整理建议。
 

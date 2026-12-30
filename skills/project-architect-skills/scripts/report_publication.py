@@ -5,7 +5,9 @@ import errno
 import hashlib
 import json
 import os
+import stat
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -104,3 +106,27 @@ def refresh_managed(staged, target, before, content):
         raise OSError(f"已恢复先前的人工版本，复原时收到的版本保留在 {displaced}")
     displaced.unlink()
     return False
+
+
+def publish_file(path, before, content):
+    """仅当原文件仍与取证时一致时发布。before 为 None 时只允许新建。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    directory = Path(tempfile.mkdtemp(dir=path.parent, prefix=".project-architect-"))
+    staged = directory / path.name
+    try:
+        staged.write_bytes(content)
+        if before is None:
+            os.link(staged, path)
+            return True
+        if not matches(path, before):
+            return False
+        staged.chmod(stat.S_IMODE(path.stat().st_mode))
+        return refresh_managed(staged, path, before, content)
+    finally:
+        # An unexpected displaced file may be the only copy of a concurrent save.
+        if matches(staged, content):
+            staged.unlink()
+        if any(directory.iterdir()):
+            print(f"发布期间保留的文件位于 {directory}", file=sys.stderr)
+        else:
+            directory.rmdir()

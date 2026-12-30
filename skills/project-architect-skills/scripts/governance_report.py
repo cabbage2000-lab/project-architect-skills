@@ -3,11 +3,8 @@
 import argparse
 import hashlib
 import json
-import os
 import re
-import stat
 import sys
-import tempfile
 from pathlib import Path
 from typing import NamedTuple, Optional
 
@@ -19,8 +16,8 @@ from inspection_coverage import coverage_units
 from necessary_docs import COLLECTION_TOPICS, PENDING, required_text, table_row, text_list
 from plan_evidence import check_sources, location_issue
 from report_fields import labeled_fields, records
-from report_publication import (HANDOFF_PATH, REPORT_PATH, managed_body, managed_report, matches,
-                                read_published, refresh_managed, round_footer)
+from report_publication import (HANDOFF_PATH, REPORT_PATH, managed_body, managed_report, publish_file,
+                                read_published, round_footer)
 from round_recheck import round_result, verify_delivery_workspace
 
 
@@ -384,26 +381,7 @@ def publish_report(report, expected_version=..., *, path=REPORT_PATH):
         if version != expected_version:
             return False
 
-    path.parent.mkdir(exist_ok=True)
-    directory = Path(tempfile.mkdtemp(dir=path.parent, prefix=".project-architect-"))
-    staged = directory / path.name
-    try:
-        staged.write_bytes(content)
-        if before is None:
-            os.link(staged, path)
-            return True
-        if not matches(path, before):
-            return False
-        staged.chmod(stat.S_IMODE(path.stat().st_mode))
-        return refresh_managed(staged, path, before, content)
-    finally:
-        # An unexpected displaced file may be the only copy of a concurrent save.
-        if matches(staged, content):
-            staged.unlink()
-        if any(directory.iterdir()):
-            print(f"发布期间保留的文件位于 {directory}", file=sys.stderr)
-        else:
-            directory.rmdir()
+    return publish_file(path, before, content)
 
 
 def main():

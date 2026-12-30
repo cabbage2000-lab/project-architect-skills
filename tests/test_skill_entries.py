@@ -12,6 +12,16 @@ class SkillEntryTests(unittest.TestCase):
                 self.assertFalse(entry.readlink().is_absolute())
                 self.assertEqual(entry.resolve(strict=True), source)
 
+    def test_coding_standards_route_and_files_are_in_the_skill_package(self):
+        source = Path(__file__).resolve().parents[1] / "skills" / "project-architect-skills"
+        route = "references/coding-standards.md"
+        self.assertIn(f"]({route})", (source / "SKILL.md").read_text(encoding="utf-8"))
+        for path in (route, "templates/coding-standards.md", "scripts/coding_standards.py",
+                     "scripts/coding_references.py", "scripts/report_publication.py"):
+            self.assertTrue((source / path).is_file(), path)
+        for path in ("references/code-review.md", "references/necessary-documents.md"):
+            self.assertIn("coding-standards.md#只读核对", (source / path).read_text(encoding="utf-8"))
+
     def test_local_review_routes_and_dependencies_are_in_the_skill_package(self):
         source = Path(__file__).resolve().parents[1] / "skills/project-architect-skills"
         entry = (source / "SKILL.md").read_text(encoding="utf-8")

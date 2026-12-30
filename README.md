@@ -31,7 +31,7 @@ Copy the entire `skills/project-architect-skills/` folder from this repository i
 | Claude Code | `.claude/skills/` | `/project-architect-skills` |
 | WorkBuddy Desktop | `.workbuddy/skills/` (tested on macOS with WorkBuddy 5.11.3) | `Use project-architect-skills to assess this project.` |
 
-For a WorkBuddy project using `.codebuddy/` configuration, copy the skill into `.codebuddy/skills/`. In the chosen directory, `project-architect-skills/SKILL.md` should sit alongside the `agents/`, `references/`, and `scripts/` directories. [Claude Code skills](https://code.claude.com/docs/en/skills) · [WorkBuddy project configuration](https://www.codebuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Project#项目级代码开发配置)
+For a WorkBuddy project using `.codebuddy/` configuration, copy the skill into `.codebuddy/skills/`. In the chosen directory, `project-architect-skills/SKILL.md` should sit alongside the `agents/`, `references/`, `scripts/`, and `templates/` directories. [Claude Code skills](https://code.claude.com/docs/en/skills) · [WorkBuddy project configuration](https://www.codebuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Project#项目级代码开发配置)
 
 </details>
 
@@ -51,6 +51,14 @@ For a WorkBuddy project using `.codebuddy/` configuration, copy the skill into `
 #### Before committing a change
 
 > I asked AI to rename a column in a downloadable file. Check what this change affects, especially features that read the file, their tests, and the usage instructions.
+
+### Maintain coding standards
+
+> Use project-architect-skills to initialize coding standards for this project. We use both Codex and Claude Code.
+
+The assistant adapts a short English guide to your project. It reuses existing standards or creates `docs/coding-standards.md` and adds one reference per independent instruction file. If `CLAUDE.md` already imports `AGENTS.md`, only the shared entry needs a reference. Handwritten content stays in place.
+
+Ask to preview the diff, update the standards, or limit the update to one module. Checking the standards is read-only. Asking whether a change follows them starts a review against the corresponding version of the guide. [English baseline](skills/project-architect-skills/templates/coding-standards.md) · [Workflow and commands](skills/project-architect-skills/references/coding-standards.md)
 
 ### Local code review
 

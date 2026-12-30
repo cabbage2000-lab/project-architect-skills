@@ -31,7 +31,7 @@
 | Claude Code | `.claude/skills/` | `/project-architect-skills` |
 | WorkBuddy 桌面端 | `.workbuddy/skills/`（macOS 5.11.3 实测） | `用 project-architect-skills 评估当前项目` |
 
-WorkBuddy 使用 `.codebuddy/` 项目级代码开发配置时，复制到 `.codebuddy/skills/`。安装后，从所选目录打开 `project-architect-skills/SKILL.md`，确认旁边有 `agents/`、`references/` 和 `scripts/`。[Claude Code 技能说明](https://code.claude.com/docs/en/skills) · [WorkBuddy 项目配置](https://www.codebuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Project#项目级代码开发配置)
+WorkBuddy 使用 `.codebuddy/` 项目级代码开发配置时，复制到 `.codebuddy/skills/`。安装后，从所选目录打开 `project-architect-skills/SKILL.md`，确认旁边有 `agents/`、`references/`、`scripts/` 和 `templates/`。[Claude Code 技能说明](https://code.claude.com/docs/en/skills) · [WorkBuddy 项目配置](https://www.codebuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Project#项目级代码开发配置)
 
 </details>
 
@@ -51,6 +51,14 @@ WorkBuddy 使用 `.codebuddy/` 项目级代码开发配置时，复制到 `.code
 #### 提交前，查这次改动
 
 > 我让 AI 改了下载文件的列名。请检查这次改动会影响哪些地方，尤其是读这个文件的功能、对应的测试和使用说明。
+
+### 维护项目编码规范
+
+> 用 project-architect-skills 初始化项目编码规范。我们同时使用 Codex 和 Claude Code。
+
+助手会按项目现有约定生成精简英文规范，默认存放在 `docs/coding-standards.md`。每份独立生效的项目指引只增加一行引用。`CLAUDE.md` 已引用 `AGENTS.md` 时只维护共享入口。项目已有规范时优先复用，保留手写内容。
+
+说「预览编码规范」查看差异，说「更新编码规范」直接维护。可限定到某个模块。「检查编码规范」只读核对正文和引用，「检查这次代码是否符合规范」按目标版本做代码审查。[英文基线](skills/project-architect-skills/templates/coding-standards.md) · [维护流程和命令](skills/project-architect-skills/references/coding-standards.md)
 
 ### 本地代码审查
 
