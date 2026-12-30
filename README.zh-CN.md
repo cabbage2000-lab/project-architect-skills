@@ -56,7 +56,9 @@ WorkBuddy 使用 `.codebuddy/` 项目级代码开发配置时，复制到 `.code
 
 > 用 project-architect-skills 初始化项目编码规范。我们同时使用 Codex 和 Claude Code。
 
-助手会按项目现有约定生成精简英文规范，默认存放在 `docs/coding-standards.md`。每份独立生效的项目指引只增加一行引用。`CLAUDE.md` 已引用 `AGENTS.md` 时只维护共享入口。项目已有规范时优先复用，保留手写内容。
+助手会优先复用项目已有的规范，缺少时默认在 `docs/coding-standards.md` 新建精简英文规范。新建时完整写入 `Principles` 的四条原则和优先级顺序。更新基于模板生成的规范时会补齐缺失的原则，保留手写约定。
+
+每份独立生效的项目指引只增加一行引用。`CLAUDE.md` 已引用 `AGENTS.md` 时只维护共享入口。
 
 说「预览编码规范」查看差异，说「更新编码规范」直接维护。可限定到某个模块。「检查编码规范」只读核对正文和引用，「检查这次代码是否符合规范」按目标版本做代码审查。[英文基线](skills/project-architect-skills/templates/coding-standards.md) · [维护流程和命令](skills/project-architect-skills/references/coding-standards.md)
 

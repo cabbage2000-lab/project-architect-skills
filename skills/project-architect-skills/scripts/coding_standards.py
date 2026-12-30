@@ -135,16 +135,91 @@ def english_rules(value):
     return list(dict.fromkeys(value))
 
 
-def baseline(omit):
-    """仅在初始化时排除已有指引明确覆盖的模板条目。"""
-    text = TEMPLATE.read_text(encoding="utf-8")
+def complete_priority(item, present, lines, newline):
+    """优先级是上一条的续行，不能补在穿插的其他规则之后。"""
+    lead, order = item.split("\n")
+    key = order.strip()
+    joined = lead + " " + key
+    if joined in present:
+        index = present[joined]
+        lines[index] = lines[index].replace(joined, lead + newline + order)
+        present[lead] = present[key] = index
+        return
+    if lead not in present:
+        return
+    index = present[lead]
+    if present.get(key) == index + 1:
+        return
+    following = lines[index + 1].rstrip("\r\n") if index + 1 < len(lines) else ""
+    if key not in present and " > " in following and order.startswith(following):
+        lines[index + 1] = order + newline
+        present[key] = index + 1
+        return
+    continuation = order
+    if key in present:
+        continuation = lines[present[key]].rstrip("\r\n")
+        lines[present[key]] = ""
+    lines[index] = lines[index].rstrip("\r\n") + newline + continuation + newline
+    present[key] = index
+
+
+def complete_principles(text, title, principles, newline):
+    """只在规范标题下补缺，或补齐已有原则小节。保留其他手写内容。"""
+    heading, rules = principles.split("\n\n", 1)
+    lines = text.splitlines(keepends=True)
+    visible = list(visible_lines(text))
+    sections = [i for i, line in visible if line.strip().casefold() == heading.casefold()]
+    if len(sections) > 1:
+        raise ValueError(f"存在多个 {heading} 小节，请核对原文")
+    start = sections[0] if sections else next(
+        (i for i, line in visible if line.strip().casefold() == title.casefold()), None)
+    if start is None:
+        return text
+
+    # 以现有条目为插入位置，保留穿插的人工说明和行尾注释。
+    present = {}
+    for i, line in visible:
+        if i <= start:
+            continue
+        if re.match(r"^ {0,3}#{1,6}\s", line):
+            break
+        present[line.strip()] = i
+    for item in re.split(r"\n(?=- )", rules):
+        if "\n" in item:
+            complete_priority(item, present, lines, newline)
+
+    if not sections:
+        lines[start] = lines[start].rstrip("\r\n") + newline * 2 + heading + newline
+    missing = []
+    previous = start
+    for rule in rules.splitlines():
+        if rule.strip() not in present:
+            missing.append(rule)
+            continue
+        previous = present[rule.strip()]
+        if missing:
+            lines[previous] = newline.join([*missing, lines[previous]])
+            missing.clear()
+    if missing:
+        gap = newline * 2 if previous == start else newline
+        lines[previous] = lines[previous].rstrip("\r\n") + gap + newline.join(missing) + newline
+        if previous == start and start + 1 < len(lines) and lines[start + 1].strip():
+            lines[start] += newline
+    return "".join(lines)
+
+
+def standards_body(old, omit, newline):
+    """原则整段必备。仅新建时允许略去其他章节中已覆盖的规则。"""
+    template = TEMPLATE.read_text(encoding="utf-8").strip()
+    title, principles, *optional = re.split(r"\n\n(?=## )", template)
+    if old and old.strip():
+        return complete_principles(old, title, principles, newline)
     if not isinstance(omit, list) or not all(isinstance(item, str) for item in omit):
         raise ValueError("omit 需要模板规则首行数组")
-    excluded = set(omit)
-    sections = text.strip().split("\n## ")
-    kept = [sections[0].strip()]
-    for section in sections[1:]:
-        title, *items = section.rstrip().split("\n- ")
+    excluded = set(omit) - {line[2:] for line in principles.splitlines() if line.startswith("- ")}
+    kept = [title, principles]
+    for section in optional:
+        heading, *items = section.split("\n- ")
         rules = []
         for item in items:
             first = item.splitlines()[0]
@@ -153,10 +228,10 @@ def baseline(omit):
             else:
                 rules.append("- " + item)
         if rules:
-            kept.append("## " + title.strip() + "\n\n" + "\n".join(rules))
+            kept.append(heading.strip() + "\n\n" + "\n".join(rules))
     if excluded:
         raise ValueError("omit 只能指定模板现有规则的首行")
-    return "\n\n".join(kept) + "\n"
+    return ("\n\n".join(kept) + "\n").replace("\n", newline)
 
 
 def conventions(text, desired, newline):
@@ -205,7 +280,7 @@ def plan(record):
     target, refs = locate(work.read, paths, requested)
     old = work.read(target)
     newline = work.newline(target)
-    text = old if old and old.strip() else baseline(record.get("omit", [])).replace("\n", newline)
+    text = standards_body(old, record.get("omit", []), newline)
     text = conventions(text, record.get("conventions"), newline)
     if not any(not line.startswith("#") for _, line in visible_lines(text)):
         raise ValueError(f"{target} 缺少规范正文，请核对已有内容")

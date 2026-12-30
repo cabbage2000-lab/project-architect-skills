@@ -15,6 +15,13 @@ SCRIPT = SKILL / "scripts/coding_standards.py"
 DOCUMENT = "docs/coding-standards.md"
 LINK = "Before coding or reviewing changes, read and follow the [Coding Standards](docs/coding-standards.md)."
 DUAL = {"tools": ["codex", "claude"]}
+PRINCIPLES = """## Principles
+
+- Follow SOLID, KISS, DRY, and YAGNI.
+- Respect the existing architecture and coding style. Make only necessary changes.
+- Once requirements and engineering constraints are met, prioritize:
+  Readability > Testability > Simplicity > Deduplication > Performance optimization.
+- Avoid overengineering, premature abstraction, and premature optimization."""
 
 
 class CodingStandardsTests(unittest.TestCase):
@@ -51,8 +58,7 @@ class CodingStandardsTests(unittest.TestCase):
         self.assertEqual(receipt["files"], {DOCUMENT: "create", "AGENTS.md": "create"})
         self.assertEqual(self.agents.read_text(), LINK + "\n")
         self.assertEqual(self.doc.read_bytes(), (SKILL / "templates/coding-standards.md").read_bytes())
-        self.assertIn("Readability > Testability > Simplicity > Deduplication > Performance optimization.",
-                      self.doc.read_text())
+        self.assertIn(PRINCIPLES, self.doc.read_text())
         self.assertNotIn("Project Conventions", self.doc.read_text())
         previous = {p: p.stat().st_mtime_ns for p in (self.doc, self.agents)}
         self.assertEqual(set(self.write()["files"].values()), {"unchanged"})
@@ -189,14 +195,82 @@ class CodingStandardsTests(unittest.TestCase):
         module = self.root / "apps/orders"
         module.mkdir(parents=True)
         self.agents.write_text("Project")
-        rule = "Follow SOLID, KISS, DRY, and YAGNI."
-        self.write({"scope": "apps/orders", "omit": [rule], "conventions": ["Use the CSV writer."]})
+        rule = "Make contracts, error handling, and side effects explicit."
+        omit = [line[2:] for line in PRINCIPLES.splitlines() if line.startswith("- ")]
+        data = {"scope": "apps/orders", "omit": omit + [rule], "conventions": ["Use the CSV writer."]}
+        self.write(data)
         self.assertEqual(self.agents.read_text(), "Project")
         self.assertFalse(self.doc.exists())
         body = (module / DOCUMENT).read_text()
+        self.assertIn(PRINCIPLES, body)
         self.assertNotIn(rule, body)
         self.assertIn("Use the CSV writer.", body)
         self.assertEqual((module / "AGENTS.md").read_text(), LINK + "\n")
+        self.run_cli("--check", data=data)
+
+    def test_missing_principles_are_reported_and_restored_without_changing_project_rules(self):
+        self.write({"conventions": ["Preserve manual edits on retries."]})
+        expected = self.doc.read_text()
+        original = expected.replace(PRINCIPLES + "\n\n", "")
+        self.doc.write_text(original)
+        self.agents.write_text("[编码规范](docs/coding-standards.md)\n")
+        check = json.loads(self.run_cli("--check", "--json", exit_code=1))
+        self.assertEqual(check["files"], {DOCUMENT: "update", "AGENTS.md": "unchanged"})
+        draft = json.loads(self.run_cli("--preview", "--json"))
+        self.assertIn("+## Principles", draft["diff"])
+        self.assertEqual(self.doc.read_text(), original)
+        self.write({"versions": draft["versions"]})
+        self.assertEqual(self.doc.read_text(), expected)
+        self.run_cli("--check")
+        self.assertEqual(set(self.write()["files"].values()), {"unchanged"})
+
+    def test_each_missing_principle_line_is_repaired_including_the_priority_order(self):
+        self.write()
+        expected = self.doc.read_text()
+        for line in PRINCIPLES.splitlines()[2:]:
+            with self.subTest(line=line):
+                self.doc.write_text(expected.replace(line + "\n", ""))
+                self.run_cli("--check", exit_code=1)
+                self.write()
+                self.assertEqual(self.doc.read_text(), expected)
+
+    def test_priority_order_stays_with_its_introduction(self):
+        self.write()
+        expected = self.doc.read_text()
+        lead, order = PRINCIPLES.splitlines()[4:6]
+        note = "- Keep tenant boundaries. <!-- team rule -->"
+        for before, after in (
+            (lead + " " + order.strip(), lead + "\n" + order),
+            (lead + "\n" + order.split(" > Deduplication")[0], lead + "\n" + order),
+            (lead + "\n" + note, lead + "\n" + order + "\n" + note),
+            (lead + "\n" + note + "\n" + order, lead + "\n" + order + "\n" + note),
+        ):
+            with self.subTest(before=before):
+                self.doc.write_text(expected.replace(lead + "\n" + order, before))
+                self.write()
+                self.assertEqual(self.doc.read_text(), expected.replace(lead + "\n" + order, after))
+                self.run_cli("--check")
+
+    def test_ambiguous_principles_sections_are_not_overwritten(self):
+        self.doc.parent.mkdir()
+        original = "# Coding Standards\n\n## Principles\n\n- Custom.\n\n## Principles\n"
+        self.doc.write_text(original)
+        self.assertIn("多个", self.run_cli("--write", exit_code=2))
+        self.assertEqual(self.doc.read_text(), original)
+        self.assertFalse(self.agents.exists())
+
+    def test_partial_principles_preserve_manual_notes_and_ignore_examples(self):
+        self.doc.parent.mkdir()
+        note = "- Keep tenant boundaries.\n"
+        examples = f"## Examples\n\n```md\n{PRINCIPLES}\n```\n<!--\n{PRINCIPLES}\n-->\n"
+        prefix = "# Coding Standards\n\n"
+        partial = "\n".join(PRINCIPLES.splitlines()[:3])
+        original = prefix + partial + "\n" + note + "\n" + examples
+        self.doc.write_bytes(codecs.BOM_UTF8 + original.replace("\n", "\r\n").encode())
+        self.write()
+        expected = prefix + PRINCIPLES + "\n" + note + "\n" + examples
+        self.assertEqual(self.doc.read_bytes(), codecs.BOM_UTF8 + expected.replace("\n", "\r\n").encode())
+        self.run_cli("--check")
 
     def test_version_mismatch_stops_before_writing_any_file(self):
         self.agents.write_text("Original")
@@ -244,6 +318,7 @@ sys.exit(coding_standards.main())
 
     def test_invalid_input_produces_no_partial_files(self):
         for data in ([], {"conventions": ["未知规则"]}, {"conventions": ["Use X.\n@README.md"]},
+                     {"omit": ["Unknown principle."]},
                      {"scope": ".."}, {"standards": "AGENTS.md"}, {"standards": "../escape.md"},
                      {"standards": "/tmp/out.md"}, {"tools": ["other"]}, {"conventons": []}):
             with self.subTest(data=data):

@@ -56,7 +56,9 @@ For a WorkBuddy project using `.codebuddy/` configuration, copy the skill into `
 
 > Use project-architect-skills to initialize coding standards for this project. We use both Codex and Claude Code.
 
-The assistant adapts a short English guide to your project. It reuses existing standards or creates `docs/coding-standards.md` and adds one reference per independent instruction file. If `CLAUDE.md` already imports `AGENTS.md`, only the shared entry needs a reference. Handwritten content stays in place.
+The assistant reuses your existing guide or creates `docs/coding-standards.md`. New guides include all four principles and the full priority order. Updates restore missing principles in guides based on the template and preserve handwritten rules.
+
+Each independent instruction file gets one reference. If `CLAUDE.md` already imports `AGENTS.md`, only the shared entry needs a reference.
 
 Ask to preview the diff, update the standards, or limit the update to one module. Checking the standards is read-only. Asking whether a change follows them starts a review against the corresponding version of the guide. [English baseline](skills/project-architect-skills/templates/coding-standards.md) · [Workflow and commands](skills/project-architect-skills/references/coding-standards.md)
 
