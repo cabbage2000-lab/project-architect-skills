@@ -15,6 +15,9 @@ from report_publication import publish_file
 
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "templates/coding-standards.md"
+NAMING = "Use precise, domain-specific names."
+LEGACY_NAMING = NAMING + " Comment on intent and non-obvious constraints."
+REQUIRED_SECTIONS = ("## Principles", "## Comments")
 HEADING = "## Project Conventions"
 MARKER = "<!-- project-architect-skills:conventions "
 FOOTER = re.compile(re.escape(MARKER) + r"(\d+) ([0-9a-f]{64}) -->\r?$", re.M)
@@ -163,18 +166,21 @@ def complete_priority(item, present, lines, newline):
     present[key] = index
 
 
-def complete_principles(text, title, principles, newline):
-    """只在规范标题下补缺，或补齐已有原则小节。保留其他手写内容。"""
-    heading, rules = principles.split("\n\n", 1)
+def complete_section(text, heading, rules, newline, *, title=None):
+    """在必备小节内补齐模板条目。只有原则小节允许紧跟规范总标题新建。"""
     lines = text.splitlines(keepends=True)
     visible = list(visible_lines(text))
     sections = [i for i, line in visible if line.strip().casefold() == heading.casefold()]
     if len(sections) > 1:
         raise ValueError(f"存在多个 {heading} 小节，请核对原文")
-    start = sections[0] if sections else next(
-        (i for i, line in visible if line.strip().casefold() == title.casefold()), None)
-    if start is None:
-        return text
+    if sections:
+        start = sections[0]
+    elif title:
+        start = next((i for i, line in visible if line.strip().casefold() == title.casefold()), None)
+        if start is None:
+            return text
+    else:
+        raise ValueError(f"无法定位 {heading} 小节，请核对原文")
 
     # 以现有条目为插入位置，保留穿插的人工说明和行尾注释。
     present = {}
@@ -208,27 +214,61 @@ def complete_principles(text, title, principles, newline):
     return "".join(lines)
 
 
+def upgrade_comments(text, rules, newline):
+    """仅升级已识别的模板规范。缺少注释章节时放在设计规则之后。"""
+    lines = text.splitlines(keepends=True)
+    visible = list(visible_lines(text))
+    headings = {line.strip().casefold(): i for i, line in visible if re.match(r"^ {0,3}#{1,6}\s", line)}
+    if "## principles" not in headings:
+        return text
+
+    start = headings.get("## code design", headings["## principles"])
+    in_design = "## code design" in headings
+    comment_rules = set(rules.splitlines())
+    index = len(lines)
+    for i, line in visible:
+        if i <= start:
+            continue
+        # 仅标题被删时沿用原有条目。保留前一节下的手写子标题及其内容。
+        if re.match(r"^ {0,3}#{1,2}\s", line) or line.strip() in comment_rules:
+            index = i
+            break
+        if re.match(r"^ {0,3}#{3,6}\s", line):
+            in_design = False
+        # 旧版把命名和注释合在一行，只迁移未经编辑的原句。
+        if in_design and lines[i].rstrip("\r\n") == "- " + LEGACY_NAMING:
+            lines[i] = lines[i].replace(LEGACY_NAMING, NAMING)
+
+    if "## comments" not in headings:
+        prefix = "" if not lines[index - 1].strip() else newline
+        if not lines[index - 1].endswith(("\n", "\r")):
+            prefix += newline
+        suffix = newline if index == len(lines) else newline * 2
+        lines.insert(index, prefix + "## Comments" + suffix)
+    return complete_section("".join(lines), "## Comments", rules, newline)
+
+
 def standards_body(old, omit, newline):
-    """原则整段必备。仅新建时允许略去其他章节中已覆盖的规则。"""
+    """新建时只允许省略可选规则。更新时保留项目手写内容并补齐必备章节。"""
     template = TEMPLATE.read_text(encoding="utf-8").strip()
-    title, principles, *optional = re.split(r"\n\n(?=## )", template)
+    title, *parts = re.split(r"\n\n(?=## )", template)
+    sections = dict(part.split("\n\n", 1) for part in parts)
     if old and old.strip():
-        return complete_principles(old, title, principles, newline)
+        text = complete_section(old, "## Principles", sections["## Principles"], newline, title=title)
+        return upgrade_comments(text, sections["## Comments"], newline)
     if not isinstance(omit, list) or not all(isinstance(item, str) for item in omit):
         raise ValueError("omit 需要模板规则首行数组")
-    excluded = set(omit) - {line[2:] for line in principles.splitlines() if line.startswith("- ")}
-    kept = [title, principles]
-    for section in optional:
-        heading, *items = section.split("\n- ")
-        rules = []
-        for item in items:
-            first = item.splitlines()[0]
-            if first in excluded:
-                excluded.remove(first)
-            else:
-                rules.append("- " + item)
-        if rules:
-            kept.append(heading.strip() + "\n\n" + "\n".join(rules))
+    excluded = {NAMING if item == LEGACY_NAMING else item for item in omit}
+    kept = [title]
+    for heading, rules in sections.items():
+        items = []
+        for item in re.split(r"\n(?=- )", rules):
+            first = item.splitlines()[0].removeprefix("- ")
+            if heading in REQUIRED_SECTIONS or first not in excluded:
+                items.append(item)
+            excluded.discard(first)
+        if items:
+            kept.append(heading + "\n\n" + "\n".join(items))
     if excluded:
         raise ValueError("omit 只能指定模板现有规则的首行")
     return ("\n\n".join(kept) + "\n").replace("\n", newline)

@@ -22,6 +22,10 @@ PRINCIPLES = """## Principles
 - Once requirements and engineering constraints are met, prioritize:
   Readability > Testability > Simplicity > Deduplication > Performance optimization.
 - Avoid overengineering, premature abstraction, and premature optimization."""
+NAMING = "Use precise, domain-specific names."
+LEGACY_NAMING = NAMING + " Comment on intent and non-obvious constraints."
+TEMPLATE = (SKILL / "templates/coding-standards.md").read_text(encoding="utf-8")
+COMMENTS = TEMPLATE[TEMPLATE.index("## Comments\n"):TEMPLATE.index("## Changes and Verification\n")].rstrip()
 
 
 class CodingStandardsTests(unittest.TestCase):
@@ -59,6 +63,11 @@ class CodingStandardsTests(unittest.TestCase):
         self.assertEqual(self.agents.read_text(), LINK + "\n")
         self.assertEqual(self.doc.read_bytes(), (SKILL / "templates/coding-standards.md").read_bytes())
         self.assertIn(PRINCIPLES, self.doc.read_text())
+        self.assertIn(COMMENTS, self.doc.read_text())
+        for requirement in ("same change", "public APIs and core business functions", "non-obvious business rules",
+                            "verified facts", "Default to Chinese", "redundant comments", "review the diff"):
+            self.assertIn(requirement, COMMENTS)
+        self.assertNotIn(LEGACY_NAMING, self.doc.read_text())
         self.assertNotIn("Project Conventions", self.doc.read_text())
         previous = {p: p.stat().st_mtime_ns for p in (self.doc, self.agents)}
         self.assertEqual(set(self.write()["files"].values()), {"unchanged"})
@@ -196,13 +205,17 @@ class CodingStandardsTests(unittest.TestCase):
         module.mkdir(parents=True)
         self.agents.write_text("Project")
         rule = "Make contracts, error handling, and side effects explicit."
-        omit = [line[2:] for line in PRINCIPLES.splitlines() if line.startswith("- ")]
-        data = {"scope": "apps/orders", "omit": omit + [rule], "conventions": ["Use the CSV writer."]}
+        omit = [line[2:] for section in (PRINCIPLES, COMMENTS) for line in section.splitlines()
+                if line.startswith("- ")]
+        data = {"scope": "apps/orders", "omit": omit + [rule, LEGACY_NAMING],
+                "conventions": ["Use the CSV writer."]}
         self.write(data)
         self.assertEqual(self.agents.read_text(), "Project")
         self.assertFalse(self.doc.exists())
         body = (module / DOCUMENT).read_text()
         self.assertIn(PRINCIPLES, body)
+        self.assertIn(COMMENTS, body)
+        self.assertNotIn(NAMING, body)
         self.assertNotIn(rule, body)
         self.assertIn("Use the CSV writer.", body)
         self.assertEqual((module / "AGENTS.md").read_text(), LINK + "\n")
@@ -262,15 +275,90 @@ class CodingStandardsTests(unittest.TestCase):
     def test_partial_principles_preserve_manual_notes_and_ignore_examples(self):
         self.doc.parent.mkdir()
         note = "- Keep tenant boundaries.\n"
-        examples = f"## Examples\n\n```md\n{PRINCIPLES}\n```\n<!--\n{PRINCIPLES}\n-->\n"
+        examples = f"## Examples\n\n```md\n{PRINCIPLES}\n{COMMENTS}\n```\n<!--\n{PRINCIPLES}\n{COMMENTS}\n-->\n"
         prefix = "# Coding Standards\n\n"
         partial = "\n".join(PRINCIPLES.splitlines()[:3])
         original = prefix + partial + "\n" + note + "\n" + examples
         self.doc.write_bytes(codecs.BOM_UTF8 + original.replace("\n", "\r\n").encode())
         self.write()
-        expected = prefix + PRINCIPLES + "\n" + note + "\n" + examples
+        expected = prefix + PRINCIPLES + "\n" + note + "\n" + COMMENTS + "\n\n" + examples
         self.assertEqual(self.doc.read_bytes(), codecs.BOM_UTF8 + expected.replace("\n", "\r\n").encode())
         self.run_cli("--check")
+
+    def test_upgrade_legacy_comments_preserves_project_rules_and_repeats_cleanly(self):
+        self.write({"conventions": ["Preserve the legacy CSV header."]})
+        expected = self.doc.read_text()
+        old = expected.replace(COMMENTS + "\n\n", "").replace(NAMING, LEGACY_NAMING)
+        self.doc.write_text(old)
+        self.run_cli("--check", exit_code=1)
+        draft = json.loads(self.run_cli("--preview", "--json"))
+        self.assertIn("+## Comments", draft["diff"])
+        self.assertEqual(self.doc.read_text(), old)
+        self.write({"versions": draft["versions"]})
+        self.assertEqual(self.doc.read_text(), expected)
+        self.run_cli("--check")
+        self.assertEqual(set(self.write()["files"].values()), {"unchanged"})
+
+    def test_missing_comment_heading_or_rule_is_restored_once(self):
+        self.write()
+        for line in COMMENTS.splitlines():
+            if not line:
+                continue
+            with self.subTest(line=line):
+                removed = line + ("\n\n" if line.startswith("#") else "\n")
+                self.doc.write_text(TEMPLATE.replace(removed, ""))
+                self.run_cli("--check", exit_code=1)
+                self.write()
+                self.assertEqual(self.doc.read_text(), TEMPLATE)
+
+    def test_comments_follow_the_last_required_section_when_optional_rules_are_omitted(self):
+        omit = [line[2:] for line in TEMPLATE.splitlines() if line.startswith("- ")]
+        self.write({"omit": omit})
+        base = "# Coding Standards\n\n" + PRINCIPLES
+        self.assertEqual(self.doc.read_text(), base + "\n\n" + COMMENTS + "\n")
+        self.doc.write_text(base)
+        self.write()
+        self.assertEqual(self.doc.read_text(), base + "\n\n" + COMMENTS + "\n")
+        self.run_cli("--check")
+
+    def test_upgrading_does_not_move_manual_subsections_under_comments(self):
+        self.doc.parent.mkdir()
+        note = f"### Team notes\n\n- {LEGACY_NAMING}\n\n"
+        original = TEMPLATE.replace(NAMING, LEGACY_NAMING).replace(COMMENTS + "\n\n", note)
+        self.doc.write_text(original)
+        self.write()
+        self.assertEqual(self.doc.read_text(), TEMPLATE.replace(COMMENTS, note + COMMENTS))
+        self.run_cli("--check")
+
+    def test_partial_comments_preserve_manual_notes_and_ignore_examples(self):
+        self.doc.parent.mkdir()
+        note = "- Document timeouts in milliseconds."
+        lead, second, *rest = COMMENTS.splitlines()[2:]
+        examples = f"\n## Examples\n\n```md\n{COMMENTS}\n```\n<!--\n{COMMENTS}\n-->\n"
+        manual = TEMPLATE.replace(NAMING, LEGACY_NAMING + " <!-- team rule -->")
+        partial = f"## Comments\n\n{lead} <!-- kept -->\n{note}\n{second}"
+        original = manual.replace(COMMENTS, partial) + examples
+        expected = manual.replace(COMMENTS, "\n".join([partial, *rest])) + examples
+        self.doc.write_bytes(codecs.BOM_UTF8 + original.replace("\n", "\r\n").encode())
+        self.write()
+        self.assertEqual(self.doc.read_bytes(), codecs.BOM_UTF8 + expected.replace("\n", "\r\n").encode())
+        self.run_cli("--check")
+
+    def test_comments_heading_in_a_handwritten_guide_does_not_trigger_migration(self):
+        self.doc.parent.mkdir()
+        manual = "# House rules\n\n## Comments\n\n- Document timeouts in milliseconds.\n"
+        self.doc.write_text(manual)
+        self.write()
+        self.assertEqual(self.doc.read_text(), manual)
+        self.run_cli("--check")
+
+    def test_ambiguous_comments_sections_stop_before_updating_guides(self):
+        self.doc.parent.mkdir()
+        original = TEMPLATE + "\n## Comments\n\n- Additional instructions.\n"
+        self.doc.write_text(original)
+        self.assertIn("多个 ## Comments", self.run_cli("--write", exit_code=2))
+        self.assertEqual(self.doc.read_text(), original)
+        self.assertFalse(self.agents.exists())
 
     def test_version_mismatch_stops_before_writing_any_file(self):
         self.agents.write_text("Original")
