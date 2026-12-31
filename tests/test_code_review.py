@@ -72,6 +72,19 @@ class ReviewFixture(unittest.TestCase):
 
 
 class ReviewTests(ReviewFixture):
+    def test_sensitive_config_stays_unreviewed_while_other_findings_are_verified(self):
+        for name in (".env", "local.yml", ".env.example"):
+            (self.root / name).write_text("placeholder")
+        record = self.record("--sensitive", "local.yml", "--sanitized-example", ".env.example")
+        self.run_review(record, error="敏感")
+        record.update(checked=["orders.py", ".env.example"],
+                      unreviewed={".env": "敏感配置", "local.yml": "可能含凭据"})
+        report = self.run_review(record)
+        self.assertIn("orders.py:2", report)
+        self.assertIn("已查 2/4 个路径", report)
+        self.assertIn("可能含凭据", report)
+        self.assertIn("无法判定全部通过", self.run_review(dict(record, findings=[])))
+
     def test_all_quality_categories_are_advisory_and_saved_separately(self):
         suggestions = [
             advice(),

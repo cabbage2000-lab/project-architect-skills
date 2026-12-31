@@ -2,22 +2,51 @@
 
 import os
 import re
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
 
-DEFAULT = Path("docs/coding-standards.md")
 AGENTS = Path("AGENTS.md")
 OVERRIDE = Path("AGENTS.override.md")
 CLAUDE = Path("CLAUDE.md")
 HIDDEN = Path(".claude/CLAUDE.md")
 GUIDES = (AGENTS, OVERRIDE, CLAUDE, HIDDEN)
-INSTRUCTION = "Before coding or reviewing changes, read and follow the [Coding Standards]({})."
 LINK = re.compile(r"(?<!!)\[([^\]\n]+)\]\(<?([^>\n)]+?)>?\)")
 IMPORT = re.compile(r"(?<!\S)@((?:\\ |[^\s`])+?\.md)(?=\s|$|[.,])", re.I)
-SECTION = re.compile(
-    r"^#{1,6}\s+(?:coding (?:standards|style|conventions)|development|contributing|"
-    r"编码(?:规范|风格)|开发(?:规范|约定|指南)|代码(?:规范|风格))", re.I)
+
+
+@dataclass(frozen=True)
+class Standard:
+    name: str
+    labels: tuple[str, ...]
+    instruction: str
+    section: re.Pattern
+
+    @property
+    def default_path(self):
+        return Path("rules", self.name + "-standards.md")
+
+    @property
+    def candidates(self):
+        filename = self.default_path.name
+        upper = self.name.upper() + "_STANDARDS.md"
+        return (self.default_path, Path("rules", upper), Path("docs", filename),
+                Path("docs", upper), Path(filename), Path(upper))
+
+
+CODING = Standard(
+    "coding", ("coding standards", "编码规范", "代码规范"),
+    "Before coding or reviewing changes, read and follow the [Coding Standards]({}).",
+    re.compile(r"^#{1,6}\s+(?:coding (?:standards|style|conventions)|development|contributing|"
+               r"编码(?:规范|风格)|开发(?:规范|约定|指南)|代码(?:规范|风格))", re.I),
+)
+SECURITY = Standard(
+    "security", ("security standards", "安全规范", "项目安全规范"),
+    "Before inspecting or changing the project, read and follow the [Security Standards]({}).",
+    re.compile(r"^#{1,6}\s+(?:security\b|(?:项目)?安全(?:规范|要求|约定|指南))", re.I),
+)
+STANDARDS = (CODING, SECURITY)
 
 
 def visible_lines(text):
@@ -63,8 +92,9 @@ def relative_file(source, value):
     return path
 
 
-def looks_like_standard(path):
-    return re.fullmatch(r"coding[-_ ]standards?\.md", path.name, re.I)
+def file_standard(path):
+    return next((kind for kind in STANDARDS
+                 if re.fullmatch(kind.name + r"[-_ ]standards?\.md", path.name, re.I)), None)
 
 
 def imports(text, source):
@@ -73,7 +103,7 @@ def imports(text, source):
             path = relative_file(source, match[1])
             if path is not None:
                 yield path
-            elif looks_like_standard(Path(match[1])):
+            elif file_standard(Path(match[1])):
                 raise ValueError(f"{source} 的规范导入超出本轮范围")
 
 
@@ -120,32 +150,36 @@ def entrypoints(read, tools):
     return list(dict.fromkeys(paths)), claude
 
 
-def references(text, source, selected):
+def references(text, source, selected, standard):
     """返回目标、行号和路径的列区间。保留用户的链接文字和所在段落。"""
     for index, line in visible_lines(text):
         for match in LINK.finditer(line):
             target = relative_file(source, match[2])
-            named = match[1].casefold() in ("coding standards", "编码规范", "代码规范")
-            if named or (target and (target == selected or looks_like_standard(target))):
+            label = match[1].strip().casefold()
+            named = next((kind for kind in STANDARDS if label in kind.labels), None)
+            file_kind = file_standard(target) if target else None
+            if named == standard or target == selected or file_kind == standard:
                 if not target or target.suffix.lower() != ".md":
                     raise ValueError(f"{source} 规范链接超出范围或无法识别")
+                if named not in (None, standard) or file_kind not in (None, standard):
+                    raise ValueError(f"{source} 中的编码规范和安全规范须使用独立文件")
                 yield target, index, match.span(2)
         if source in (CLAUDE, HIDDEN):
             for match in IMPORT.finditer(line):
                 target = relative_file(source, match[1])
-                if target and (target == selected or looks_like_standard(target)):
+                if target and (target == selected or file_standard(target) == standard):
                     yield target, index, match.span(1)
 
 
-def locate(read, paths, requested):
-    selected = Path(requested) if requested else DEFAULT
-    refs = {path: list(references(read(path) or "", path, selected)) for path in paths}
+def locate(read, paths, requested, standard):
+    selected = requested or standard.default_path
+    if file_standard(selected) not in (None, standard):
+        raise ValueError("编码规范和安全规范须使用独立文件")
+    refs = {path: list(references(read(path) or "", path, selected, standard)) for path in paths}
     linked = {target for items in refs.values() for target, _, _ in items
               if read(target) is not None}
     if not requested and not linked:
-        candidates = (DEFAULT, Path("CODING_STANDARDS.md"), Path("docs/CODING_STANDARDS.md"),
-                      Path("coding-standards.md"))
-        linked.update(path for path in candidates if read(path) is not None)
+        linked.update(path for path in standard.candidates if read(path) is not None)
     if len(linked) > 1 or (requested and linked and selected not in linked):
         raise ValueError("存在不同的有效规范，请核对 " + ", ".join(sorted(map(str, linked))))
     target = next(iter(linked), selected)
@@ -153,11 +187,14 @@ def locate(read, paths, requested):
         raise ValueError("规范须为独立的 Markdown 文件，不能循环引用指引")
     # 从命名链接确定自定义文件名后，再核对另一份指引中的直接导入。
     if target != selected:
-        refs = {path: list(references(read(path) or "", path, target)) for path in paths}
+        refs = {path: list(references(read(path) or "", path, target, standard)) for path in paths}
+    other_titles = {"# " + label for kind in STANDARDS if kind != standard for label in kind.labels}
+    if any(line.strip().casefold() in other_titles for _, line in visible_lines(read(target) or "")):
+        raise ValueError(f"{target} 已用于另一份规范，请使用独立文件")
     return target, refs
 
 
-def add_reference(text, source, target, refs, newline):
+def add_reference(text, source, target, refs, newline, standard):
     relative = Path(os.path.relpath(target, source.parent)).as_posix()
     link = quote(relative, safe="/-._~")
     native = relative.replace(" ", "\\ ")
@@ -173,10 +210,10 @@ def add_reference(text, source, target, refs, newline):
         lines[index] = original[:start] + value + original[end:]
         return "".join(lines)
 
-    instruction = "@" + native if source in (CLAUDE, HIDDEN) else INSTRUCTION.format(link)
+    instruction = "@" + native if source in (CLAUDE, HIDDEN) else standard.instruction.format(link)
     position = len(lines)
     for index, line in visible_lines(text):
-        if SECTION.match(line):
+        if standard.section.match(line):
             position = index + 1
             while position < len(lines) and not lines[position].strip():
                 position += 1

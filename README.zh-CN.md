@@ -56,13 +56,27 @@ WorkBuddy 使用 `.codebuddy/` 项目级代码开发配置时，复制到 `.code
 
 > 用 project-architect-skills 初始化项目编码规范。我们同时使用 Codex 和 Claude Code。
 
-助手优先复用已有规范，缺少时默认在 `docs/coding-standards.md` 新建精简英文规范。项目使用旧版模板时，输入「更新编码规范」即可补齐 `Principles` 的四条原则、优先级顺序和 `Comments` 注释规则，保留手写约定。
+首次添加和更新前，助手会先[分析项目](skills/project-architect-skills/references/standards-analysis.md)，从实际入口追到共享实现、调用方和测试，核对技术栈与团队约定，再决定哪些规则适用于整个项目、哪些只适用于某个模块。
+
+助手优先复用已有规范，缺少时默认在 `rules/coding-standards.md` 新建精简英文规范。项目使用旧版模板时，输入「更新编码规范」即可补齐 `Principles` 的四条原则、优先级顺序和 `Comments` 注释规则，保留手写约定。
 
 日常开发时无需单独提醒 AI 补注释。规范要求 AI 在公共接口和核心业务方法的定义处说明调用契约，就近解释容易误改的逻辑，交付前检查差异并修正遗漏或过时的注释。源码注释沿用项目语言，没有先例时用中文。执行效果取决于开发工具是否读取并遵循指引，可通过 Code Review 复核。
 
 每份独立生效的项目指引只增加一行引用。`CLAUDE.md` 已引用 `AGENTS.md` 时只维护共享入口。
 
 说「预览编码规范」查看差异，说「更新编码规范」直接维护。可限定到某个模块。「检查编码规范」只读核对正文和引用，「检查这次代码是否符合规范」按目标版本做代码审查。[英文基线](skills/project-architect-skills/templates/coding-standards.md) · [维护流程和命令](skills/project-architect-skills/references/coding-standards.md)
+
+### 维护项目安全规范
+
+> 用 project-architect-skills 初始化项目安全规范。我们同时使用 Codex 和 Claude Code。
+
+助手先[分析项目](skills/project-architect-skills/references/standards-analysis.md)，从可读的源码和测试核实配置如何加载、数据流向哪里、哪些操作会影响真实用户。比如计费任务已有测试替身且团队要求本地测试隔离真实扣款，规范就会写明应使用哪个替身。
+
+安全规范默认新建在 `rules/security-standards.md`，与 `rules/coding-standards.md` 分开维护。助手保留手写安全约定，通过 `AGENTS.md` 或 `CLAUDE.md` 引用。已共享入口时只引用一次。已有规范位于 `docs/` 时，更新会沿用原路径。
+
+例如，排查启动问题时，AI 可以查看普通工程配置和已确认脱敏的 `.env.example`，跳过可能含凭据的 `.env`、`.env.local` 和生产凭据文件。它应使用变量名和占位值，不索取、记录或泄露真实密钥、令牌、密码和私钥。
+
+说「预览安全规范」查看差异，「检查安全规范」只读核对规则和引用，「更新安全规范」补齐缺失条目。这些规则依赖开发工具读取并遵守指引，无法替代文件权限控制。[英文基线](skills/project-architect-skills/templates/security-standards.md) · [维护流程和命令](skills/project-architect-skills/references/security-standards.md)
 
 ### 本地代码审查
 

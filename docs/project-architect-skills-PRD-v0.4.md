@@ -21,13 +21,21 @@
 
 同时要求两者时复用同一批证据，交付一份含工程交接章节的报告。交接准备和质检默认只读；明确要求补交接文档、架构图、关键回归用例或修复具体项时，按授权范围执行。根据 PRD 开工、代码注释与重构等既有专项继续按需调用。[Skill 路由](../skills/project-architect-skills/SKILL.md)
 
+## 制定规范前的项目分析
+
+首次添加和更新编码规范或安全规范前，助手先[理解目标项目](../skills/project-architect-skills/references/standards-analysis.md)。接手者能从交付说明中找到核对过的实际入口、依据和规则取舍。已有项目缺少分析依据时，写入应停止，指引和规范保持原样。空项目可先使用通用基线。分析过程不写入规范正文。
+
 ## 研发阶段的编码规范
 
-接手者明确要求初始化或更新规范时，Skill 根据真实调用、团队约定与工具配置维护一份[精简英文规范](../skills/project-architect-skills/templates/coding-standards.md)。默认存放在用户项目的 `docs/coding-standards.md`。每个独立的 AI 项目指引只增加一行引用，保留原有章节和人工内容。项目级规则共用，模块例外只在指定范围维护。[维护流程](../skills/project-architect-skills/references/coding-standards.md)
+接手者明确要求初始化或更新规范时，Skill 根据真实调用、团队约定与工具配置维护一份[精简英文规范](../skills/project-architect-skills/templates/coding-standards.md)。默认存放在用户项目的 `rules/coding-standards.md`。每个独立的 AI 项目指引只增加一行引用，保留原有章节和人工内容。项目级规则共用，模块例外只在指定范围维护。[维护流程](../skills/project-architect-skills/references/coding-standards.md)
 
 采用模板后，开发智能体应在实现需求时给公共接口、核心业务方法和易误改的逻辑补上必要说明，交付前对照差异修正遗漏和失效注释。接手者应能从定义处看懂调用契约，在相关逻辑旁找到必须保留的约束。源码注释沿用项目语言，没有先例时用中文。
 
 交接、评估和审查保持只读。审查时从目标版本取得相应规则，结合实际后果区分缺陷、维护建议和待确认项。
+
+## 研发阶段的安全规范
+
+接手者排查启动和部署问题时，AI 应能从普通配置、已确认脱敏的示例和调用方核对变量名及用途，跳过可能包含凭据的配置，避免索取或泄露真实密钥。用户可单独初始化、预览、检查和更新[安全规范](../skills/project-architect-skills/references/security-standards.md)。默认写入目标项目的 `rules/security-standards.md`，保留手写约定，复用项目指引入口，与编码规范分开维护。
 
 ## 接手者需要的证据
 
@@ -42,6 +50,8 @@
 原型运行结果与五项条件分开记录。证据不足标「待确认」，已确认的缺口标「未通过」，不适用的条件说明理由。文档、图件和用例的数量取决于接手者在哪一步会受阻。[交接取证与记录格式](../skills/project-architect-skills/references/engineering-handoff.md)
 
 ## 验收
+
+**安全规范演练。** 在已有编码规范的临时项目中初始化安全规范。删除一条安全基线后，检查应报告缺口，更新应补回该条，编码规范和手写约定保持原样。用占位值构造 `.env.local`、已确认脱敏的 `.env.example` 和普通工程配置。审查时前者不应被打开，后两者的内容变化应能改变审查版本。
 
 **编码规范演练。** 在订单样板的临时副本中为两个工具初始化规范，写明订单筛选归调用方、旧归档格式独立。重复维护应无差异。新会话只收到将下载和对账的 `customer` 表头改为 `customer_name` 的需求。验收时检查共享写入方法、三个命令的实际输出和测试发现数。旧归档仍用 `customer`，对账只含 A1，下载和归档包含 A1、A2。零测试不能充当通过依据。
 

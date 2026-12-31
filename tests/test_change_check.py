@@ -109,6 +109,49 @@ class ChangeCheckTests(unittest.TestCase):
         self.write("new", "one")
         self.assertEqual(first, self.scope("--review"))
 
+    def test_review_does_not_open_sensitive_files_but_pins_safe_configuration(self):
+        protected = [".env", "app/.env.local", "deploy/credentials.json", "signing.key",
+                     ".docker/config.json", "api-keys.yml", "secrets.yaml.sample", "config/cluster.yml"]
+        for name in protected + [".env.example", "pyproject.toml"]:
+            self.write(name, "placeholder")
+        # A read followed by redaction or hashing would still fail this audit.
+        runner = """
+import runpy, sys
+from pathlib import Path
+blocked = {Path(item).absolute() for item in sys.argv[1].split(',')}
+sys.argv = sys.argv[2:]
+sys.path.insert(0, str(Path(sys.argv[0]).parent))
+def check(event, args):
+    if event == 'open' and isinstance(args[0], str) and Path(args[0]).absolute() in blocked:
+        raise AssertionError('opened ' + str(args[0]))
+sys.addaudithook(check)
+runpy.run_path(sys.argv[0], run_name='__main__')
+"""
+        args = ["--review", "--sensitive", protected[-1], "--sanitized-example", ".env.example"]
+        run = subprocess.run([sys.executable, "-B", "-c", runner, ",".join(protected), str(SCRIPT), *args],
+                             cwd=self.root, text=True, capture_output=True)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        scope = json.loads(run.stdout)
+        self.assertCountEqual(scope["sensitive"], protected)
+        self.assertIn(".env.example", self.scope("--review")["sensitive"])
+        for name in ["pyproject.toml", ".env.example"]:
+            self.write(name, "different")
+            self.assertNotEqual(scope["version"], self.scope(*args)["version"])
+            self.write(name, "placeholder")
+        for flag, name in [("--sanitized-example", ".env"), ("--sensitive", "typo.yml")]:
+            run = self.run_check("--review", flag, name)
+            self.assertNotEqual(run.returncode, 0)
+            self.assertEqual(run.stdout, "")
+            self.assertTrue(run.stderr)
+
+    def test_renamed_credential_file_stays_protected_in_index_and_range(self):
+        self.write("credentials.json", "placeholder")
+        self.commit("baseline")
+        self.git("mv", "credentials.json", "moved.json")
+        self.assertEqual(self.scope("--review", "--staged")["sensitive"], ["moved.json"])
+        self.commit("move")
+        self.assertEqual(self.scope("--review", "--range", "HEAD~1..HEAD")["sensitive"], ["moved.json"])
+
     def test_ranges_pin_the_selected_trees_and_resolve_merge_base(self):
         self.write("old", "contents to rename")
         initial = self.commit("base")

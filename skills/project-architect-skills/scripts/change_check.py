@@ -9,6 +9,7 @@ import stat
 from pathlib import Path
 
 from git_evidence import git
+from sensitive_paths import protect_config
 
 
 # Number of fields before the path in Git porcelain v2 records.
@@ -128,7 +129,7 @@ def file_version(name):
     return [mode, digest.hexdigest()]
 
 
-def collect_scope(spec=None, *, staged=False, review=False):
+def collect_scope(spec=None, *, staged=False, review=False, sensitive=None, sanitized=None):
     if git("rev-parse", "--show-prefix").strip():
         raise ValueError("请在目标 Git 仓库根目录运行")
     if spec is not None:
@@ -136,6 +137,7 @@ def collect_scope(spec=None, *, staged=False, review=False):
     else:
         scope = worktree_scope(review=review, staged=staged)
     if review:
+        protected = protect_config(scope, sensitive or [], sanitized or [])
         common = Path(os.fsdecode(git("rev-parse", "--git-common-dir").rstrip(b"\n"))).resolve()
         scope["repository"] = hashlib.sha256(os.fsencode(common)).hexdigest()
         digest = hashlib.sha256(json.dumps(scope, sort_keys=True).encode())
@@ -144,6 +146,8 @@ def collect_scope(spec=None, *, staged=False, review=False):
             digest.update(git("ls-files", "--stage", "-z"))
             if not staged:
                 for change in scope["changes"]:
+                    if change["path"] in protected:
+                        continue
                     digest.update(json.dumps(file_version(change["path"])).encode())
         scope["version"] = digest.hexdigest()
     return scope
@@ -155,9 +159,14 @@ def main():
     group.add_argument("--range", metavar="A..B", help="比较两个本地提交，A...B 表示从共同祖先到 B")
     group.add_argument("--staged", action="store_true", help="只检查暂存区相对 HEAD 的改动")
     parser.add_argument("--review", action="store_true", help="附带本地代码审查所需的版本标识")
+    parser.add_argument("--sensitive", action="append", metavar="PATH", help="另列不读内容的配置路径，可重复")
+    parser.add_argument("--sanitized-example", action="append", metavar="PATH", help="已确认脱敏的配置示例，可重复")
     args = parser.parse_args()
+    if (args.sensitive or args.sanitized_example) and not args.review:
+        parser.error("配置路径选项需与 --review 一起使用")
     try:
-        scope = collect_scope(args.range, staged=args.staged, review=args.review)
+        scope = collect_scope(args.range, staged=args.staged, review=args.review,
+                              sensitive=args.sensitive, sanitized=args.sanitized_example)
     except (OSError, ValueError) as error:
         parser.exit(1, f"无法取得改动范围：{error}\n")
     print(json.dumps(scope, indent=2))

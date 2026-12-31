@@ -12,8 +12,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills/project-architect-skills"
 SCRIPT = SKILL / "scripts/coding_standards.py"
-DOCUMENT = "docs/coding-standards.md"
-LINK = "Before coding or reviewing changes, read and follow the [Coding Standards](docs/coding-standards.md)."
+DOCUMENT = "rules/coding-standards.md"
+LINK = "Before coding or reviewing changes, read and follow the [Coding Standards](rules/coding-standards.md)."
 DUAL = {"tools": ["codex", "claude"]}
 PRINCIPLES = """## Principles
 
@@ -110,7 +110,7 @@ class CodingStandardsTests(unittest.TestCase):
         hidden.parent.mkdir()
         hidden.write_text("Team rules\n")
         self.write()
-        self.assertTrue(hidden.read_text().endswith("@../docs/coding-standards.md\n"))
+        self.assertTrue(hidden.read_text().endswith("@../rules/coding-standards.md\n"))
         self.assertFalse(self.claude.exists())
         self.run_cli("--check")
 
@@ -133,7 +133,7 @@ class CodingStandardsTests(unittest.TestCase):
         self.assertEqual(self.agents.read_text(), "@team.md\n")
 
     def test_examples_and_comments_are_not_live_references(self):
-        original = "```md\n@AGENTS.md\n```\n`@docs/coding-standards.md`\n<!--\n@AGENTS.md\n-->\n"
+        original = "```md\n@AGENTS.md\n```\n`@rules/coding-standards.md`\n<!--\n@AGENTS.md\n-->\n"
         self.claude.write_text(original)
         self.write()
         self.assertEqual(self.claude.read_text(), original + "@" + DOCUMENT + "\n")
@@ -143,7 +143,7 @@ class CodingStandardsTests(unittest.TestCase):
         self.agents.write_text("See [Coding Standards](old.md) before editing.")
         self.claude.write_text("@old/coding-standards.md\n")
         self.write()
-        self.assertEqual(self.agents.read_text(), "See [Coding Standards](docs/coding-standards.md) before editing.")
+        self.assertEqual(self.agents.read_text(), "See [Coding Standards](rules/coding-standards.md) before editing.")
         self.assertEqual(self.claude.read_text(), "@" + DOCUMENT + "\n")
 
     def test_reuses_existing_manual_document_and_custom_link(self):
@@ -226,7 +226,7 @@ class CodingStandardsTests(unittest.TestCase):
         expected = self.doc.read_text()
         original = expected.replace(PRINCIPLES + "\n\n", "")
         self.doc.write_text(original)
-        self.agents.write_text("[编码规范](docs/coding-standards.md)\n")
+        self.agents.write_text("[编码规范](rules/coding-standards.md)\n")
         check = json.loads(self.run_cli("--check", "--json", exit_code=1))
         self.assertEqual(check["files"], {DOCUMENT: "update", "AGENTS.md": "unchanged"})
         draft = json.loads(self.run_cli("--preview", "--json"))
@@ -376,12 +376,13 @@ class CodingStandardsTests(unittest.TestCase):
 import sys
 sys.path.insert(0, sys.argv[1])
 import coding_standards
-publish = coding_standards.publish_file
+import standards
+publish = standards.publish_file
 def concurrent_save(path, before, after):
     if path.name == 'CLAUDE.md':
         path.write_text('Newer version')
     return publish(path, before, after)
-coding_standards.publish_file = concurrent_save
+standards.publish_file = concurrent_save
 sys.argv = ['coding_standards.py', '--write']
 sys.exit(coding_standards.main())
 """
@@ -395,7 +396,7 @@ sys.exit(coding_standards.main())
         self.assertEqual(self.claude.read_text(), "Newer version")
 
     def test_external_reference_and_duplicate_links_do_not_change_existing_files(self):
-        self.claude.write_text("@../../docs/coding-standards.md\n")
+        self.claude.write_text("@../../rules/coding-standards.md\n")
         self.run_cli("--write", exit_code=2)
         self.assertFalse(self.doc.exists())
         duplicate = (LINK + "\n") * 2
@@ -439,13 +440,21 @@ sys.exit(coding_standards.main())
     def test_order_fixture_guidance_is_standalone(self):
         project = ROOT / "docs/examples/order-handover/project"
         shutil.copytree(project, self.root, dirs_exist_ok=True)
-        data = {**DUAL, "conventions": [
+        self.assertIn("analysis", self.run_cli("--write", data=DUAL, exit_code=2))
+        self.assertFalse(self.agents.exists())
+        self.assertFalse(self.doc.exists())
+        data = {**DUAL, "analysis": {
+            "sources": ["README.md", "orders.py", "reconcile.py", "order_csv.py", "archive.py"],
+            "flow": "下载与对账分别筛选订单后共用 write_orders，旧归档独立写出 CSV。",
+            "decision": "三个命令的输出契约不同，调用方负责筛选，旧归档保持独立。",
+        }, "conventions": [
             "Keep order selection in the callers of `write_orders`.",
             "Preserve the independent legacy archive schema.",
         ]}
         self.write(data)
         self.run_cli("--check", data=data)
         self.assertIn("legacy archive", self.doc.read_text())
+        self.assertNotIn(data["analysis"]["flow"], self.doc.read_text())
         self.assertNotIn(str(SKILL), self.doc.read_text())
         for source in project.iterdir():
             if source.is_file():

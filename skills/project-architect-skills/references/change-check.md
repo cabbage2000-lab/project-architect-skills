@@ -11,7 +11,7 @@ python3 -B <Skill目录>/scripts/change_check.py --range 'HEAD~1..HEAD'
 python3 -B <Skill目录>/scripts/change_check.py --range 'main...feature'
 ```
 
-JSON 的 `changes` 是取证清单。成功且为空时，报告比较范围和「范围内没有改动」，到此结束。Git 不可用、引用不存在或对象不可读时说明缺哪个范围。用户已提供补丁时可按可见差异继续，注明上下文限制。Python 不可用时，在 `GIT_OPTIONAL_LOCKS=0` 下用 Git 盘点。提交范围先用 `git rev-parse --verify` 确认两端，三个点另用 `git merge-base --all` 确认唯一的共同祖先，再用 `git diff --name-status -M` 比较实际端点。
+JSON 的 `changes` 是取证清单。先按[配置读取边界](security-standards.md#只读核对)核对新旧路径。以下搜索、差异、版本读取与验证只针对允许读取的路径，敏感配置只记录未查原因。成功且为空时，报告比较范围和「范围内没有改动」，到此结束。Git 不可用、引用不存在或对象不可读时说明缺哪个范围。用户已提供补丁时可按可见差异继续，注明上下文限制。Python 不可用时，在 `GIT_OPTIONAL_LOCKS=0` 下用 Git 盘点。提交范围先用 `git rev-parse --verify` 确认两端，三个点另用 `git merge-base --all` 确认唯一的共同祖先，再用 `git diff --name-status -M` 比较实际端点。
 
 | 范围 | 从哪一版取证 |
 | --- | --- |

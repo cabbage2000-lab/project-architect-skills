@@ -12,15 +12,21 @@ class SkillEntryTests(unittest.TestCase):
                 self.assertFalse(entry.readlink().is_absolute())
                 self.assertEqual(entry.resolve(strict=True), source)
 
-    def test_coding_standards_route_and_files_are_in_the_skill_package(self):
+    def test_standards_routes_and_files_are_in_the_skill_package(self):
         source = Path(__file__).resolve().parents[1] / "skills" / "project-architect-skills"
-        route = "references/coding-standards.md"
-        self.assertIn(f"]({route})", (source / "SKILL.md").read_text(encoding="utf-8"))
-        for path in (route, "templates/coding-standards.md", "scripts/coding_standards.py",
-                     "scripts/coding_references.py", "scripts/report_publication.py"):
-            self.assertTrue((source / path).is_file(), path)
-        for path in ("references/code-review.md", "references/necessary-documents.md"):
-            self.assertIn("coding-standards.md#只读核对", (source / path).read_text(encoding="utf-8"))
+        analysis = "references/standards-analysis.md"
+        self.assertIn(f"]({analysis})", (source / "SKILL.md").read_text(encoding="utf-8"))
+        self.assertTrue((source / analysis).is_file())
+        for kind in ("coding", "security"):
+            route = f"references/{kind}-standards.md"
+            self.assertIn(f"]({route})", (source / "SKILL.md").read_text(encoding="utf-8"))
+            self.assertIn("](standards-analysis.md)", (source / route).read_text(encoding="utf-8"))
+            for path in (route, f"templates/{kind}-standards.md", f"scripts/{kind}_standards.py"):
+                self.assertTrue((source / path).is_file(), path)
+            for path in ("references/code-review.md", "references/necessary-documents.md"):
+                self.assertIn(f"{kind}-standards.md#只读核对", (source / path).read_text(encoding="utf-8"))
+        for module in ("coding_references", "standards", "sensitive_paths", "report_publication"):
+            self.assertTrue((source / "scripts" / f"{module}.py").is_file(), module)
 
     def test_local_review_routes_and_dependencies_are_in_the_skill_package(self):
         source = Path(__file__).resolve().parents[1] / "skills/project-architect-skills"

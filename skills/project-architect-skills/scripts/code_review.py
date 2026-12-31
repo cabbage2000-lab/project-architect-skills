@@ -34,7 +34,8 @@ def current_scope(record):
     if not isinstance(scope, dict) or scope.get("mode") not in tuple(LAYERS):
         raise ValueError("scope 需要 change_check.py --review 的输出")
     spec = required_text(scope.get("range"), "scope.range") if scope["mode"] == "range" else None
-    current = collect_scope(spec, staged=scope["mode"] == "staged", review=True)
+    current = collect_scope(spec, staged=scope["mode"] == "staged", review=True,
+                            sensitive=scope.get("sensitive"), sanitized=scope.get("sanitized_examples"))
     if scope != current:
         raise ValueError("审查范围或版本已变化，请重新取证")
     return current
@@ -299,6 +300,8 @@ def review(record, previous):
         for layer in layers(scope, item):
             changes.setdefault(item["path"], {})[layer] = item
     checks, pending, missing = coverage(record, changes)
+    if set(scope.get("sensitive", [])) - missing.keys():
+        raise ValueError("敏感配置须列入 unreviewed，禁止读取内容")
     reviewer = required_text(record.get("reviewer"), "reviewer")
     if type(record.get("independent")) is not bool:
         raise ValueError("independent 需要布尔值")
