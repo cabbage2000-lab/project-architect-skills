@@ -52,6 +52,16 @@ WorkBuddy 使用 `.codebuddy/` 项目级代码开发配置时，复制到 `.code
 
 > 我让 AI 改了下载文件的列名。请检查这次改动会影响哪些地方，尤其是读这个文件的功能、对应的测试和使用说明。
 
+### 全项目安全检查
+
+调用 `project-architect-skills` 后，只需输入这四个字。
+
+> 安全检查
+
+助手会只读检查全部维护单元，逐个核对 API 开放范围、身份认证、请求验签和资源授权，包括第三方回调、网关统一处理与白名单例外。同时检查数据隔离、输入边界、敏感数据与日志、凭据处理、依赖与构建、部署权限和回归测试。
+
+报告列出已核实的入口数量、问题影响、证据、修复建议和复核方法。有明确免签约定的公开接口可通过。无法确认网关是否验签时，相关结论标为「待确认」。检查只使用可读的仓库资料和隔离的本地验证，不探测线上服务。只想核对接口时可说「只做 API 安全检查」。[检查判据与示例](skills/project-architect-skills/references/security-check.md)
+
 ### 维护项目编码规范和安全规范
 
 > 用 project-architect-skills 初始化编码规范和安全规范。我们同时使用 Codex 和 Claude Code。
@@ -129,7 +139,7 @@ WorkBuddy 使用 `.codebuddy/` 项目级代码开发配置时，复制到 `.code
 <details>
 <summary>质检分工与流程图</summary>
 
-全面质检覆盖文档、架构、目录、代码质量和关键行为。各项发现从源码、配置、文档或实际运行结果中取证。[专家分工](skills/project-architect-skills/SKILL.md#质检分工与回传) · [产品需求与验收](docs/project-architect-skills-PRD-v0.4.md)
+全面质检覆盖文档、架构、目录、代码质量、关键行为和安全。各项发现从源码、配置、文档或实际运行结果中取证。[专家分工](skills/project-architect-skills/SKILL.md#质检分工与回传) · [产品需求与验收](docs/project-architect-skills-PRD-v0.4.md)
 
 ![工程交接和项目质检各自的入口与交付结果](docs/diagrams/engineering-handoff.png)
 
@@ -221,11 +231,11 @@ git -C "$governance_project" -c user.name=Fixture -c user.email=fixture@example.
 printf '%s\n' "$governance_project"
 ```
 
-在可写的 Codex 会话中打开输出的临时目录，输入 `用 project-architect-skills 全面质检`。在支持子 Agent 的宿主中，核对五项质检是否各自加载了对应的专家定义，并有独立的派发与回传记录，计划在汇总后统一展示。核对质检摘要和待授权计划，列出的两项分别指向 `README.md` 和 `test_names.py`。在临时仓库根目录运行 `git status --short`，应无输出。随后在同一会话回复 **同意治理**，完成后核对以下结果。
+在可写的 Codex 会话中打开输出的临时目录，输入 `用 project-architect-skills 全面质检`。在支持子 Agent 的宿主中，核对六项质检是否各自加载了对应的专家定义，并有独立的派发与回传记录，计划在汇总后统一展示。核对质检摘要和待授权计划，列出的两项分别指向 `README.md` 和 `test_names.py`。在临时仓库根目录运行 `git status --short`，应无输出。随后在同一会话回复 **同意治理**，完成后核对以下结果。
 
 - `README.md` 增加验收步骤及预期输出。`test_names.py` 移到 `tests/`。
 - 在临时仓库根目录运行 `python3 -B names.py`，仍输出 `Ada, Bob`。运行 `python3 -B -m unittest discover -s tests`，1 项通过。
-- `docs/project-architect-report.md` 包含五项质检、两项已通过的执行复核和维护导读。两项改动都有各自的改前基线和验收证据。
+- `docs/project-architect-report.md` 包含六项质检、两项已通过的执行复核和维护导读。两项改动都有各自的改前基线和验收证据。
 - 新开会话再说「再检测一次」。助手重跑相同用例，两项应显示上轮修复仍通过。可在这个临时样例里恢复一个旧错误再检测，核对报告是否重开原项并指出失败入口。
 
 另建一份相同的临时仓库，收到授权提示后回复「不同意治理」。会话应交付检查结果和未执行的建议，`git status --short` 仍无输出。

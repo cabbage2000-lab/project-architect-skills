@@ -45,6 +45,17 @@ class SkillEntryTests(unittest.TestCase):
         for name in ("code_review.py", "change_check.py", "git_evidence.py", "report_fields.py"):
             self.assertTrue((source / "scripts" / name).is_file())
 
+    def test_security_check_is_discoverable_separately_from_standards_maintenance(self):
+        source = Path(__file__).resolve().parents[1] / "skills/project-architect-skills"
+        entry = (source / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("安全检查", entry.split("---", 2)[1])
+        for path in ("agents/security-check-expert.md", "references/security-check.md",
+                     "references/security-standards.md"):
+            self.assertIn(f"]({path})", entry)
+            self.assertTrue((source / path).is_file())
+        self.assertIn("](../scripts/security_check.py)", (source / "references/security-check.md").read_text())
+        self.assertTrue((source / "scripts/security_check.py").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

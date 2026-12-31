@@ -52,6 +52,14 @@ For a WorkBuddy project using `.codebuddy/` configuration, copy the skill into `
 
 > I asked AI to rename a column in a downloadable file. Check what this change affects, especially features that read the file, their tests, and the usage instructions.
 
+### Check security across the project
+
+Invoke `project-architect-skills` and enter **安全检查** or **security check**.
+
+The reviewer checks every project unit and compares each API's exposure, authentication, request signature verification, and resource authorization with the project's requirements. This includes callbacks, shared gateways, and documented exceptions. The review also covers data isolation, input handling, sensitive data and logs, credentials, dependencies, builds, deployment permissions, and regression tests.
+
+The report gives coverage counts, impact, evidence, remediation, and verification steps. An explicitly exempt public endpoint can pass. An unavailable gateway policy leaves the affected checks pending. The review uses permitted repository sources and isolated local checks without probing live services. Ask for an API-only check to narrow the scope. [Criteria and example](skills/project-architect-skills/references/security-check.md)
+
 ### Maintain coding and security standards
 
 > Use project-architect-skills to initialize coding and security standards. We use both Codex and Claude Code.
@@ -126,7 +134,7 @@ If you only have a requirements document, ask for a project kickoff plan. If a f
 <details>
 <summary>What a full check covers</summary>
 
-A full check covers documentation, architecture, repository layout, code quality, and key behavior. Reviewers use the source, configuration, documents, and observed results as evidence. [Reviewer responsibilities](skills/project-architect-skills/SKILL.md#质检分工与回传) · [Product requirements](docs/project-architect-skills-PRD-v0.4.md)
+A full check covers documentation, architecture, repository layout, code quality, key behavior, and security. Reviewers use the source, configuration, documents, and observed results as evidence. [Reviewer responsibilities](skills/project-architect-skills/SKILL.md#质检分工与回传) · [Product requirements](docs/project-architect-skills-PRD-v0.4.md)
 
 ![Engineering handoff and project review workflows](docs/diagrams/engineering-handoff.png)
 
@@ -219,13 +227,13 @@ git -C "$governance_project" -c user.name=Fixture -c user.email=fixture@example.
 printf '%s\n' "$governance_project"
 ```
 
-Open the printed path in a writable Codex session and enter `Use project-architect-skills to run a full project quality check`. When the host supports subagents, check that all five reviewers load their definitions and return findings before the plan appears. The plan should identify `README.md` and `test_names.py`. At this point, `git status --short` in the temporary project should produce no output.
+Open the printed path in a writable Codex session and enter `Use project-architect-skills to run a full project quality check`. When the host supports subagents, check that all six reviewers load their definitions and return findings before the plan appears. The plan should identify `README.md` and `test_names.py`. At this point, `git status --short` in the temporary project should produce no output.
 
 Approve the two repairs in the same conversation. Verify each result in the temporary project.
 
 - `README.md` includes a verification command and its expected result. The test has moved to `tests/`.
 - `python3 -B names.py` still prints `Ada, Bob`. Running `python3 -B -m unittest discover -s tests` runs and passes one test.
-- `docs/project-architect-report.md` covers the five assessments, the baseline and verification result for each repair, and guidance for the next maintainer.
+- `docs/project-architect-report.md` covers the six assessments, the baseline and verification result for each repair, and guidance for the next maintainer.
 - Run the check again in a fresh conversation. Both repairs should pass the replay. Restore one of the original mistakes in the temporary sample and run it once more to see the original item reopen.
 
 To check the decline path, create a fresh fixture and decline the proposed repairs. The session should deliver the findings and recommendations, and `git status --short` should still produce no output.

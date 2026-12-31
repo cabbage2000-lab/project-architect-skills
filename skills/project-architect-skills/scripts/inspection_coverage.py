@@ -55,7 +55,7 @@ def inspection_result(check, unit, answer):
     return {**row, "status": "已查", "verdict": VERDICTS[state]}
 
 
-def inspection_output(lines, selected, answers, as_json, basic, overall):
+def inspection_output(lines, selected, answers, as_json, basic, overall, **details):
     if basic in selected and basic not in answers and answers:
         reasons = dict.fromkeys(reason for _, reason in answers.values() if reason)
         answers[basic] = overall, "、".join(reasons)
@@ -65,7 +65,7 @@ def inspection_output(lines, selected, answers, as_json, basic, overall):
         lines.extend(["", "### 专项核对", "", *coverage_lines({"selected": scope, "results": results})])
     markdown = "\n".join(lines).rstrip("\n") + "\n"
     if as_json:
-        return json.dumps({"markdown": markdown, "results": results}, ensure_ascii=False) + "\n"
+        return json.dumps({"markdown": markdown, "results": results, **details}, ensure_ascii=False) + "\n"
     return markdown
 
 

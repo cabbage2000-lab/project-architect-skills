@@ -33,7 +33,7 @@
 
 ### 质检摘要
 
-为每类检查填写一条 `summary`，用 `check` 对应 `plan.coverage.selected` 中的检查项，`detail` 简述发现或核实的结果。将五类专家返回的 `results` 原样放入 `plan.coverage.results`。每个模块的 `status` 说明查了多少，`verdict` 说明查出了什么。
+为每类检查填写一条 `summary`，用 `check` 对应 `plan.coverage.selected` 中的检查项，`detail` 简述发现或核实的结果。将各专家返回的 `results` 原样放入 `plan.coverage.results`。每个模块的 `status` 说明查了多少，`verdict` 说明查出了什么。
 
 新记录由脚本合并同类模块的判定，可省略 `summary[].status`。任一模块发现问题即为未通过；全部未回传为未查；其余含未查或待确认的模块为待确认；全部不适用时保留不适用。其余适用模块均通过时显示通过。表内附上未查或部分已查的范围。若提供显式状态且与合并结果冲突，脚本报错并停止生成。
 
