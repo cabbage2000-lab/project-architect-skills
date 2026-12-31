@@ -2,7 +2,7 @@
 name: project-architect-skills
 license: MIT
 metadata:
-  version: "0.5.0"
+  version: "0.5.1"
 description: 面向产品与技术团队的工程交接与质检工具。可初始化、预览、更新或检查通用编码规范（Coding Standards）和安全规范（Security Standards），经用户同意后扫描项目生成独立的项目规范（Custom Standards）。支持本地 Code Review、提交前审查、只审暂存区、指定分支审查和独立复审，核对注释、项目结构与编码规范、复杂度、复用和可维护性。交接 Vibe Coding 原型时核实用途、复现方法、维护入口及工程缺口。可补交接文档、架构图和关键回归用例，独立复验接手过程，也可做项目评估、本次改动质检、治理复检或根据 PRD 开工。
 ---
 
