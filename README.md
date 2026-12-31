@@ -52,31 +52,21 @@ For a WorkBuddy project using `.codebuddy/` configuration, copy the skill into `
 
 > I asked AI to rename a column in a downloadable file. Check what this change affects, especially features that read the file, their tests, and the usage instructions.
 
-### Maintain coding standards
+### Maintain coding and security standards
 
-> Use project-architect-skills to initialize coding standards for this project. We use both Codex and Claude Code.
+> Use project-architect-skills to initialize coding and security standards. We use both Codex and Claude Code.
 
-Before creating or updating rules, the assistant [studies the project](skills/project-architect-skills/references/standards-analysis.md). It traces a real entry point through shared code, callers, and tests, checks the stack and team agreements, and distinguishes project-wide rules from module-specific ones.
+Ask for either guide or both, optionally for a single module. Initialization and updates add general rules **without scanning the project**. The assistant preserves handwritten rules and existing paths. Each independent instruction file references each guide once. When `CLAUDE.md` imports `AGENTS.md`, only the shared entry needs references.
 
-The assistant reuses your existing guide or creates `rules/coding-standards.md`. If you use an older template, ask to update the standards. The update restores all four principles, the full priority order, and the `Comments` rules while preserving handwritten conventions.
+| Default file | Contents |
+| --- | --- |
+| [rules/coding-standards.md](skills/project-architect-skills/templates/coding-standards.md) | Design principles, priorities, comments and verification. Keep comments current and review the diff before delivery. [Commands](skills/project-architect-skills/references/coding-standards.md) |
+| [rules/security-standards.md](skills/project-architect-skills/templates/security-standards.md) | Four rules for configuration access and credential handling. Use verified, sanitized examples and skip files that might contain secrets. [Commands](skills/project-architect-skills/references/security-standards.md) |
+| [rules/custom-standards.md](skills/project-architect-skills/templates/custom-standards.md) | Both guides share this file. It starts with just a title. Existing content stays intact. [Workflow](skills/project-architect-skills/references/standards-analysis.md) |
 
-You can then ask for a feature without a separate request for comments. The guide tells the coding assistant to document public APIs and core business functions, explain constraints near the affected code, and fix missing or stale comments before finishing. Source comments follow the project's language and default to Chinese when there is no precedent. This depends on the assistant reading and following the guide. A code review can catch omissions.
+After the update, the assistant asks once whether to scan the project. Only with your approval does it check relevant entry points and tests and write concise project rules to `custom-standards.md`. For example, a team that forbids real charges in local tests can specify which billing test double to use.
 
-Each independent instruction file gets one reference. If `CLAUDE.md` already imports `AGENTS.md`, only the shared entry needs a reference.
-
-Ask to preview the diff, update the standards, or limit the update to one module. Checking the standards is read-only. Asking whether a change follows them starts a review against the corresponding version of the guide. [English baseline](skills/project-architect-skills/templates/coding-standards.md) · [Workflow and commands](skills/project-architect-skills/references/coding-standards.md)
-
-### Maintain security standards
-
-> Use project-architect-skills to initialize security standards for this project. We use both Codex and Claude Code.
-
-The assistant first [studies the project](skills/project-architect-skills/references/standards-analysis.md), using safe source files and tests to trace configuration loading, data flows, and operations that affect real users. For example, if the team requires local tests to avoid real charges, the rules can name the billing test double that the project already uses.
-
-New projects use `rules/security-standards.md` and `rules/coding-standards.md` by default. If either guide already exists in `docs/`, the assistant updates it in place. It preserves handwritten security rules and adds one reference per independent instruction file. If `CLAUDE.md` imports `AGENTS.md`, only the shared file needs a reference.
-
-When troubleshooting startup, for example, the assistant can read ordinary project configuration and a confirmed sanitized `.env.example`. It skips files that may contain credentials, such as `.env`, `.env.local`, and production credential files. It uses variable names and placeholders and must never request, record, or disclose real API keys, tokens, passwords, or private keys.
-
-Ask to preview the diff, check the rules and references without writing, or update the security standards to restore missing rules. These instructions depend on the assistant following them. They cannot enforce file permissions. [English baseline](skills/project-architect-skills/templates/security-standards.md) · [Workflow and commands](skills/project-architect-skills/references/security-standards.md)
+Previews and checks are read-only. Updates restore missing security rules and shorten unedited entries from the previous template. These instructions depend on the tool following them and cannot enforce file permissions. Asking whether a change follows the rules starts a review against the corresponding version of the guides.
 
 ### Local code review
 

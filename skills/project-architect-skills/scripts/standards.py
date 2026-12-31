@@ -1,4 +1,4 @@
-"""编码与安全规范共用的文档维护、预览和写入校验。"""
+"""通用规范与项目规范共用的文档维护、预览和写入校验。"""
 
 import argparse
 import codecs
@@ -9,16 +9,15 @@ import re
 import sys
 from pathlib import Path
 
-from coding_references import (AGENTS, GUIDES, add_reference, entrypoints, file_standard, import_tree,
+from coding_references import (AGENTS, CUSTOM, GUIDES, add_reference, entrypoints, import_tree,
                                imports, locate, references, visible_lines)
 from report_publication import publish_file
 from sensitive_paths import sensitive_config
 
 
-HEADING = "## Project Conventions"
-MARKER = "<!-- project-architect-skills:conventions "
-FOOTER = re.compile(re.escape(MARKER) + r"(\d+) ([0-9a-f]{64}) -->\r?$", re.M)
-COMMON_FIELDS = {"scope", "tools", "standards", "conventions", "versions", "analysis"}
+COMMON_FIELDS = {"scope", "tools", "standards", "versions"}
+CUSTOM_TEMPLATE = Path(__file__).resolve().parents[1] / "templates/custom-standards.md"
+SCAN_QUESTION = "是否扫描项目上下文，将项目特有的约定写入 custom-standards.md？"
 
 
 def digest(content):
@@ -128,17 +127,7 @@ class Workspace:
             raise
 
 
-def english_rules(value):
-    if not isinstance(value, list):
-        raise ValueError("conventions 需要英文规则数组")
-    for line in value:
-        if (not isinstance(line, str) or len(line.splitlines()) != 1 or line != line.strip()
-                or not re.search("[a-zA-Z]", line) or re.search(r"[\u3400-\u9fff]|<!--|(?:^|\s)@", line)):
-            raise ValueError("conventions 每项须为单行英文规则，不能包含导入或管理标记")
-    return list(dict.fromkeys(value))
-
-
-def complete_section(text, heading, rules, newline, *, title=None, complete_multiline=None):
+def complete_section(text, heading, rules, newline, *, title=None, complete_multiline=None, legacy_rules=()):
     """在必备小节内补齐模板条目。传入总标题时允许在其后恢复缺失的小节。"""
     lines = text.splitlines(keepends=True)
     visible = list(visible_lines(text))
@@ -156,12 +145,24 @@ def complete_section(text, heading, rules, newline, *, title=None, complete_mult
 
     # 以现有条目为插入位置，保留穿插的人工说明和行尾注释。
     present = {}
+    replacements = dict(zip(legacy_rules, rules.splitlines()))
+    upgrades = []
     for i, line in visible:
         if i <= start:
             continue
         if re.match(r"^ {0,3}#{1,6}\s", line):
             break
-        present[line.strip()] = i
+        original = lines[i].rstrip("\r\n")
+        if original in replacements:
+            upgrades.append((i, original, replacements[original]))
+        else:
+            present[line.strip()] = i
+    for i, old, rule in upgrades:
+        if rule in present:
+            lines[i] = ""
+        else:
+            lines[i] = lines[i].replace(old, rule)
+            present[rule] = i
     for item in re.split(r"\n(?=- )", rules):
         if "\n" in item and complete_multiline:
             complete_multiline(item, present, lines, newline)
@@ -186,117 +187,53 @@ def complete_section(text, heading, rules, newline, *, title=None, complete_mult
     return "".join(lines)
 
 
-def conventions(text, desired, newline):
-    """仅接管上轮写入的项目规则。正文中的人工段落始终保留。"""
-    markers = list(FOOTER.finditer(text))
-    if text.count(MARKER) != len(markers) or len(markers) > 1:
-        raise ValueError("项目规则校验信息异常，保留原文件")
-    prefix, suffix = text, ""
-    if markers:
-        marker = markers[0]
-        end = marker.start()
-        start = end - int(marker[1])
-        if start < 0 or digest(text[start:end].encode()) != marker[2]:
-            raise ValueError("项目规则已被人工修改，保留原文件，请核对冲突")
-        prefix = text[:start]
-        suffix = text[marker.end():].removeprefix("\n")
-    if desired is None:
-        return text
-    manual = prefix + suffix
-    lines = manual.splitlines(keepends=True)
-    visible = list(visible_lines(manual))
-    present = {lines[index].strip().removeprefix("- ") for index, _ in visible}
-    pending = [line for line in english_rules(desired) if line not in present]
-    if not pending:
-        return prefix + suffix
-    heading = HEADING + newline * 2
-    section = next((i for i, line in visible if line.strip() == HEADING), None)
-    if section is not None:
-        heading = ""
-        if not markers:
-            end = next((i for i, line in visible if i > section and line.startswith("#")), len(lines))
-            prefix, suffix = "".join(lines[:end]), "".join(lines[end:])
-    separator = "" if prefix.endswith(newline * 2) else newline if prefix.endswith(newline) else newline * 2
-    body = separator + heading + "".join("- " + rule + newline for rule in pending)
-    footer = f"{MARKER}{len(body)} {digest(body.encode())} -->{newline}"
-    return prefix + body + footer + suffix
+def custom_template(work, target, _record):
+    existing = work.read(target)
+    if existing is not None:
+        return existing
+    return CUSTOM_TEMPLATE.read_text(encoding="utf-8")
 
 
-def has_project_files(work):
-    """无分析记录时仅盘点路径，区分空项目和已有工程，不读取项目文件内容。"""
-    installed_skill = Path(__file__).resolve().parents[1]
-    pending = [work.scope]
-    while pending:
-        for path in pending.pop().iterdir():
-            if path.name in (".git", "__pycache__") or path.is_symlink():
-                continue
-            if path.is_dir():
-                if path.absolute() != installed_skill:
-                    pending.append(path)
-                continue
-            relative = path.relative_to(work.scope)
-            if relative in work.original or relative in GUIDES or file_standard(path) or sensitive_config(path):
-                continue
-            if path.is_file():
-                return True
-    return False
-
-
-def validate_analysis(work, target, record, writing):
-    """Agent 负责核实流程和结论。仅校验分析结构与项目内出处，不回显或保存分析。"""
-    if "analysis" not in record:
-        changed = any(work.original[path] != data for path, data in work.planned.items())
-        if writing and changed and has_project_files(work):
-            raise ValueError("写入前请先分析项目，提供 analysis（sources、flow、decision）")
-        return
-    analysis = record["analysis"]
-    if not isinstance(analysis, dict) or set(analysis) != {"sources", "flow", "decision"}:
-        raise ValueError("analysis 需要 sources、flow 和 decision")
-    for field in ("flow", "decision"):
-        if not isinstance(analysis[field], str) or not analysis[field].strip():
-            raise ValueError(f"analysis.{field} 需要非空说明")
-    sources = analysis["sources"]
-    if not isinstance(sources, list) or not sources:
-        raise ValueError("analysis.sources 需要本轮已核对的项目文件路径数组")
-    for name in sources:
-        path = local_path(name)
-        if (path in (*GUIDES, target) or file_standard(path) or sensitive_config(path)
-                or not safe_path(work.scope / path).is_file()):
-            raise ValueError("analysis.sources 请使用范围内实际存在的非敏感项目资料，排除指引和规范")
-
-
-def plan(record, standard, build_body, extra_fields, *, writing):
-    unknown = set(record) - COMMON_FIELDS - set(extra_fields)
-    if unknown:
-        raise ValueError("未知字段 " + ", ".join(sorted(unknown)))
-    work = Workspace(record.get("scope", "."))
-    paths, claude = entrypoints(work.read, record.get("tools"))
+def stage_standard(work, paths, standard, build_body, record):
     requested = local_path(record["standards"]) if "standards" in record else None
-    target, refs = locate(work.read, paths, requested, standard)
-    old = work.read(target)
-    newline = work.newline(target)
-    text = build_body(old, newline, record)
-    text = conventions(text, record.get("conventions"), newline)
-    if not any(not line.startswith("#") for _, line in visible_lines(text)):
+    target, refs = locate(work.effective, paths, requested, standard)
+    text = build_body(work, target, record)
+    if standard != CUSTOM and not any(not line.startswith("#") for _, line in visible_lines(text)):
         raise ValueError(f"{target} 缺少规范正文，请核对已有内容")
     if any(path in (*GUIDES, target) for path in imports(text, target)):
         raise ValueError(f"{target} 存在循环导入")
     work.stage(target, text)
     for path in paths:
-        result = add_reference(work.read(path) or "", path, target, refs[path], work.newline(path), standard)
+        result = add_reference(work.effective(path) or "", path, target, refs[path], work.newline(path), standard)
         effective = list(references(result, path, target, standard))
         if len(effective) != 1 or effective[0][0] != target:
             raise ValueError(f"{path} 规范引用无效")
         work.stage(path, result)
+    return target
+
+
+def plan(record, standard, build_body, extra_fields):
+    unknown = set(record) - COMMON_FIELDS - set(extra_fields)
+    if unknown:
+        if unknown & {"conventions", "analysis", "scan_confirmed"}:
+            raise ValueError("通用规范不接收项目规则或分析，用户同意扫描后请用 custom_standards.py")
+        raise ValueError("未知字段 " + ", ".join(sorted(unknown)))
+    work = Workspace(record.get("scope", "."))
+    paths, claude = entrypoints(work.read, record.get("tools"))
+    targets = [stage_standard(work, paths, standard, build_body, record)]
+    if standard != CUSTOM:
+        # 两类通用规范共享项目规范。只补文件和引用，不改写已有项目约定。
+        targets.append(stage_standard(work, paths, CUSTOM, custom_template, {}))
+        if targets[0] == targets[1]:
+            raise ValueError("各类规范须使用独立文件")
     if claude:
         if claude not in paths and work.read(claude) is None:
             work.stage(claude, "@" + str(AGENTS) + "\n")
         chain = list(import_tree(work.effective, claude))
-        if sum(chain.count(path) for path in paths) > 1 or chain.count(target) > 1:
+        if sum(chain.count(path) for path in paths) > 1 or any(chain.count(t) > 1 for t in targets):
             raise ValueError(f"{claude} 重复导入规范，请核对引用链")
     if "versions" in record and record["versions"] != work.versions():
         raise ValueError("文件版本与预览不一致，请重新核对")
-    validate_analysis(work, target, record, writing)
     return work
 
 
@@ -333,8 +270,10 @@ def run_cli(description, standard, build_body, extra_fields=()):
         record = json.loads(raw) if raw.strip() else {}
         if not isinstance(record, dict):
             raise ValueError("输入须为 JSON 对象")
-        work = plan(record, standard, build_body, extra_fields, writing=args.mode == "write")
+        work = plan(record, standard, build_body, extra_fields)
         result = report(work, args.mode)
+        if args.mode == "write" and standard != CUSTOM:
+            result["scan_question"] = SCAN_QUESTION
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     if args.json:
@@ -346,4 +285,6 @@ def run_cli(description, standard, build_body, extra_fields=()):
             print(prefix + labels[state] + "　" + path)
         if "diff" in result:
             print(result["diff"])
+        if "scan_question" in result:
+            print(result["scan_question"])
     return int(args.mode == "check" and any(s != "unchanged" for s in result["files"].values()))

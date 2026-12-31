@@ -1,6 +1,5 @@
 import codecs
 import json
-import shutil
 import stat
 import subprocess
 import sys
@@ -14,6 +13,10 @@ SKILL = ROOT / "skills/project-architect-skills"
 SCRIPT = SKILL / "scripts/coding_standards.py"
 DOCUMENT = "rules/coding-standards.md"
 LINK = "Before coding or reviewing changes, read and follow the [Coding Standards](rules/coding-standards.md)."
+CUSTOM = "rules/custom-standards.md"
+CUSTOM_LINK = "Follow the [Custom Standards](rules/custom-standards.md)."
+AGENT_LINKS = LINK + "\n" + CUSTOM_LINK + "\n"
+IMPORTS = f"@{DOCUMENT}\n@{CUSTOM}\n"
 DUAL = {"tools": ["codex", "claude"]}
 PRINCIPLES = """## Principles
 
@@ -59,9 +62,12 @@ class CodingStandardsTests(unittest.TestCase):
         self.assertIn("+" + LINK, draft["diff"])
         self.assertEqual(list(self.root.iterdir()), [])
         receipt = self.write({"versions": draft["versions"]})
-        self.assertEqual(receipt["files"], {DOCUMENT: "create", "AGENTS.md": "create"})
-        self.assertEqual(self.agents.read_text(), LINK + "\n")
+        self.assertEqual(receipt["files"], {DOCUMENT: "create", CUSTOM: "create", "AGENTS.md": "create"})
+        self.assertEqual(self.agents.read_text(), AGENT_LINKS)
         self.assertEqual(self.doc.read_bytes(), (SKILL / "templates/coding-standards.md").read_bytes())
+        self.assertIn("是否扫描项目上下文", receipt["scan_question"])
+        self.assertNotIn("scan_question", draft)
+        self.assertEqual((self.root / CUSTOM).read_text(), "# Custom Standards\n")
         self.assertIn(PRINCIPLES, self.doc.read_text())
         self.assertIn(COMMENTS, self.doc.read_text())
         for requirement in ("same change", "public APIs and core business functions", "non-obvious business rules",
@@ -75,7 +81,7 @@ class CodingStandardsTests(unittest.TestCase):
         self.run_cli("--check")
 
     def test_inserts_one_line_in_section_without_reformatting(self):
-        original = codecs.BOM_UTF8 + "# Repo\r\n\r\n## 编码风格与命名\r\n\r\n约定\r\n## Next".encode()
+        original = codecs.BOM_UTF8 + (CUSTOM_LINK + "\r\n# Repo\r\n\r\n## 编码风格与命名\r\n\r\n约定\r\n## Next").encode()
         self.agents.write_bytes(original)
         self.agents.chmod(0o640)
         self.write()
@@ -86,13 +92,13 @@ class CodingStandardsTests(unittest.TestCase):
     def test_only_claude(self):
         self.write({"tools": ["claude"]})
         self.assertFalse(self.agents.exists())
-        self.assertEqual(self.claude.read_text(), "@" + DOCUMENT + "\n")
+        self.assertEqual(self.claude.read_text(), IMPORTS)
         self.run_cli("--check")
 
     def test_two_new_tools_share_one_entry(self):
         self.write(DUAL)
         self.assertEqual(self.claude.read_text(), "@AGENTS.md\n")
-        self.assertEqual(self.agents.read_text(), LINK + "\n")
+        self.assertEqual(self.agents.read_text(), AGENT_LINKS)
         self.assertEqual(set(self.write(DUAL)["files"].values()), {"unchanged"})
 
     def test_independent_entries_and_effective_override(self):
@@ -102,15 +108,15 @@ class CodingStandardsTests(unittest.TestCase):
         self.claude.write_text("Claude only")
         self.write()
         self.assertEqual(self.agents.read_text(), "Keep this file")
-        self.assertEqual(override.read_text(), "Team overrides\n" + LINK + "\n")
-        self.assertEqual(self.claude.read_text(), "Claude only\n@" + DOCUMENT + "\n")
+        self.assertEqual(override.read_text(), "Team overrides\n" + AGENT_LINKS)
+        self.assertEqual(self.claude.read_text(), "Claude only\n" + IMPORTS)
 
     def test_hidden_claude_uses_import_relative_to_file(self):
         hidden = self.root / ".claude/CLAUDE.md"
         hidden.parent.mkdir()
         hidden.write_text("Team rules\n")
         self.write()
-        self.assertTrue(hidden.read_text().endswith("@../rules/coding-standards.md\n"))
+        self.assertTrue(hidden.read_text().endswith(f"@../{DOCUMENT}\n@../{CUSTOM}\n"))
         self.assertFalse(self.claude.exists())
         self.run_cli("--check")
 
@@ -119,7 +125,7 @@ class CodingStandardsTests(unittest.TestCase):
         self.claude.write_text(original)
         self.write()
         self.assertEqual(self.claude.read_text(), original)
-        self.assertEqual(self.agents.read_text(), LINK + "\n")
+        self.assertEqual(self.agents.read_text(), AGENT_LINKS)
 
     def test_shared_import_through_an_intermediate_file_and_cycle(self):
         self.claude.write_text("@team.md\n")
@@ -127,7 +133,7 @@ class CodingStandardsTests(unittest.TestCase):
         middle.write_text("@AGENTS.md\n")
         self.write(DUAL)
         self.assertEqual(self.claude.read_text(), "@team.md\n")
-        self.assertEqual(self.agents.read_text(), LINK + "\n")
+        self.assertEqual(self.agents.read_text(), AGENT_LINKS)
         self.agents.write_text("@team.md\n")
         self.assertIn("循环", self.run_cli("--write", exit_code=2))
         self.assertEqual(self.agents.read_text(), "@team.md\n")
@@ -136,15 +142,15 @@ class CodingStandardsTests(unittest.TestCase):
         original = "```md\n@AGENTS.md\n```\n`@rules/coding-standards.md`\n<!--\n@AGENTS.md\n-->\n"
         self.claude.write_text(original)
         self.write()
-        self.assertEqual(self.claude.read_text(), original + "@" + DOCUMENT + "\n")
+        self.assertEqual(self.claude.read_text(), original + IMPORTS)
         self.assertFalse(self.agents.exists())
 
     def test_repairs_broken_reference_without_replacing_link_text(self):
         self.agents.write_text("See [Coding Standards](old.md) before editing.")
         self.claude.write_text("@old/coding-standards.md\n")
         self.write()
-        self.assertEqual(self.agents.read_text(), "See [Coding Standards](rules/coding-standards.md) before editing.")
-        self.assertEqual(self.claude.read_text(), "@" + DOCUMENT + "\n")
+        self.assertEqual(self.agents.read_text(), f"See [Coding Standards]({DOCUMENT}) before editing.\n{CUSTOM_LINK}\n")
+        self.assertEqual(self.claude.read_text(), IMPORTS)
 
     def test_reuses_existing_manual_document_and_custom_link(self):
         rules = self.root / "team guide.md"
@@ -152,53 +158,11 @@ class CodingStandardsTests(unittest.TestCase):
         self.agents.write_text("[Coding Standards](team%20guide.md)\n")
         self.claude.write_text("Existing\n")
         self.write()
-        self.assertEqual(self.agents.read_text(), "[Coding Standards](team%20guide.md)\n")
-        self.assertEqual(self.claude.read_text(), "Existing\n@team\\ guide.md\n")
+        self.assertEqual(self.agents.read_text(), "[Coding Standards](team%20guide.md)\n" + CUSTOM_LINK + "\n")
+        self.assertEqual(self.claude.read_text(), f"Existing\n@team\\ guide.md\n@{CUSTOM}\n")
         self.assertFalse(self.doc.exists())
         self.assertEqual(rules.read_text(), "# House rules\n\n- Use the queue.\n")
         self.run_cli("--check")
-
-    def test_conventions_are_updated_independently_of_handwritten_content(self):
-        self.doc.parent.mkdir()
-        original = b"# Our rules\r\n\r\n- Use the queue.\r\n"
-        self.doc.write_bytes(original)
-        data = {"conventions": ["Use the queue.", "Keep legacy IDs.", "Keep legacy IDs."]}
-        self.write(data)
-        first = self.doc.read_bytes()
-        self.assertEqual(first.count(b"Use the queue."), 1)
-        self.assertEqual(first.count(b"Keep legacy IDs."), 1)
-        self.assertNotIn(b"\n", first.replace(b"\r\n", b""))
-        self.assertIn("unchanged", self.write(data)["files"].values())
-        self.doc.write_bytes(first + b"\r\n## Manual note\r\n")
-        self.write({"conventions": ["Use the new adapter."]})
-        current = self.doc.read_bytes()
-        self.assertTrue(current.startswith(original))
-        self.assertIn(b"Use the new adapter.", current)
-        self.assertNotIn(b"legacy", current)
-        self.write({"conventions": []})
-        self.assertEqual(self.doc.read_bytes(), original + b"\r\n## Manual note\r\n")
-
-    def test_human_edit_of_generated_rules_is_preserved(self):
-        self.write({"conventions": ["Keep the API."]})
-        manual = self.doc.read_text().replace("Keep the API.", "Keep the API stable.")
-        self.doc.write_text(manual)
-        error = self.run_cli("--write", data={"conventions": []}, exit_code=2)
-        self.assertIn("人工修改", error)
-        self.assertEqual(self.doc.read_text(), manual)
-
-    def test_existing_conventions_stay_in_their_own_section(self):
-        self.doc.parent.mkdir()
-        manual = "# Rules\n\n## Project Conventions\n\n- Prefer `send`.\n\n## History\n\nNote.\n"
-        self.doc.write_text(manual)
-        data = {"conventions": ["Prefer `send`.", "Call the adapter."]}
-        self.write(data)
-        updated = self.doc.read_text()
-        self.assertEqual(updated.count("## Project Conventions"), 1)
-        self.assertEqual(updated.count("Prefer `send`."), 1)
-        self.assertLess(updated.index("Call the adapter."), updated.index("## History"))
-        self.run_cli("--check", data=data)
-        self.write({"conventions": []})
-        self.assertEqual(self.doc.read_text(), manual)
 
     def test_omit_covered_rules_and_scope_to_one_module(self):
         module = self.root / "apps/orders"
@@ -207,8 +171,7 @@ class CodingStandardsTests(unittest.TestCase):
         rule = "Make contracts, error handling, and side effects explicit."
         omit = [line[2:] for section in (PRINCIPLES, COMMENTS) for line in section.splitlines()
                 if line.startswith("- ")]
-        data = {"scope": "apps/orders", "omit": omit + [rule, LEGACY_NAMING],
-                "conventions": ["Use the CSV writer."]}
+        data = {"scope": "apps/orders", "omit": omit + [rule, LEGACY_NAMING]}
         self.write(data)
         self.assertEqual(self.agents.read_text(), "Project")
         self.assertFalse(self.doc.exists())
@@ -217,18 +180,18 @@ class CodingStandardsTests(unittest.TestCase):
         self.assertIn(COMMENTS, body)
         self.assertNotIn(NAMING, body)
         self.assertNotIn(rule, body)
-        self.assertIn("Use the CSV writer.", body)
-        self.assertEqual((module / "AGENTS.md").read_text(), LINK + "\n")
+        self.assertEqual((module / CUSTOM).read_text(), "# Custom Standards\n")
+        self.assertEqual((module / "AGENTS.md").read_text(), AGENT_LINKS)
         self.run_cli("--check", data=data)
 
     def test_missing_principles_are_reported_and_restored_without_changing_project_rules(self):
-        self.write({"conventions": ["Preserve manual edits on retries."]})
-        expected = self.doc.read_text()
+        self.write()
+        expected = self.doc.read_text() + "\n## Team notes\n\n- Preserve manual edits on retries.\n"
         original = expected.replace(PRINCIPLES + "\n\n", "")
         self.doc.write_text(original)
-        self.agents.write_text("[编码规范](rules/coding-standards.md)\n")
+        self.agents.write_text(f"[编码规范]({DOCUMENT})\n{CUSTOM_LINK}\n")
         check = json.loads(self.run_cli("--check", "--json", exit_code=1))
-        self.assertEqual(check["files"], {DOCUMENT: "update", "AGENTS.md": "unchanged"})
+        self.assertEqual(check["files"], {DOCUMENT: "update", CUSTOM: "unchanged", "AGENTS.md": "unchanged"})
         draft = json.loads(self.run_cli("--preview", "--json"))
         self.assertIn("+## Principles", draft["diff"])
         self.assertEqual(self.doc.read_text(), original)
@@ -286,8 +249,8 @@ class CodingStandardsTests(unittest.TestCase):
         self.run_cli("--check")
 
     def test_upgrade_legacy_comments_preserves_project_rules_and_repeats_cleanly(self):
-        self.write({"conventions": ["Preserve the legacy CSV header."]})
-        expected = self.doc.read_text()
+        self.write()
+        expected = self.doc.read_text() + "\n## Project Conventions\n\n- Preserve the legacy CSV header.\n"
         old = expected.replace(COMMENTS + "\n\n", "").replace(NAMING, LEGACY_NAMING)
         self.doc.write_text(old)
         self.run_cli("--check", exit_code=1)
@@ -394,6 +357,7 @@ sys.exit(coding_standards.main())
         self.assertFalse(self.doc.exists())
         self.assertEqual(self.agents.read_text(), "Manual instructions\n")
         self.assertEqual(self.claude.read_text(), "Newer version")
+        self.assertFalse((self.root / CUSTOM).exists())
 
     def test_external_reference_and_duplicate_links_do_not_change_existing_files(self):
         self.claude.write_text("@../../rules/coding-standards.md\n")
@@ -437,28 +401,16 @@ sys.exit(coding_standards.main())
         self.run_cli("--write", exit_code=2)
         self.assertEqual(self.doc.read_text(), "Team A")
 
-    def test_order_fixture_guidance_is_standalone(self):
-        project = ROOT / "docs/examples/order-handover/project"
-        shutil.copytree(project, self.root, dirs_exist_ok=True)
-        self.assertIn("analysis", self.run_cli("--write", data=DUAL, exit_code=2))
-        self.assertFalse(self.agents.exists())
-        self.assertFalse(self.doc.exists())
-        data = {**DUAL, "analysis": {
-            "sources": ["README.md", "orders.py", "reconcile.py", "order_csv.py", "archive.py"],
-            "flow": "下载与对账分别筛选订单后共用 write_orders，旧归档独立写出 CSV。",
-            "decision": "三个命令的输出契约不同，调用方负责筛选，旧归档保持独立。",
-        }, "conventions": [
-            "Keep order selection in the callers of `write_orders`.",
-            "Preserve the independent legacy archive schema.",
-        ]}
-        self.write(data)
-        self.run_cli("--check", data=data)
-        self.assertIn("legacy archive", self.doc.read_text())
-        self.assertNotIn(data["analysis"]["flow"], self.doc.read_text())
-        self.assertNotIn(str(SKILL), self.doc.read_text())
-        for source in project.iterdir():
-            if source.is_file():
-                self.assertEqual(source.read_bytes(), (self.root / source.name).read_bytes())
+    def test_updating_old_comments_shortens_only_template_lines(self):
+        self.doc.parent.mkdir()
+        old = "- Add or update required comments in the same change as the code."
+        manual = old + " <!-- Team note -->"
+        original = TEMPLATE.replace(COMMENTS.splitlines()[2], old + "\n" + manual)
+        self.doc.write_text(original)
+        self.run_cli("--check", exit_code=1)
+        self.write()
+        self.assertEqual(self.doc.read_text(), original.replace(old, COMMENTS.splitlines()[2], 1))
+        self.run_cli("--check")
 
 
 if __name__ == "__main__":

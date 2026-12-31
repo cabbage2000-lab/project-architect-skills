@@ -3,7 +3,7 @@ name: project-architect-skills
 license: MIT
 metadata:
   version: "0.4.0"
-description: 面向产品与技术团队的工程交接与质检工具。可分别初始化、预览、更新或检查项目编码规范（Coding Standards）和安全规范（Security Standards），在 AGENTS.md 或 CLAUDE.md 引用精简英文规范。支持本地 Code Review、提交前审查、只审暂存区、指定分支审查和独立复审，核对注释、项目结构与编码规范、复杂度、复用和可维护性。交接 Vibe Coding 原型时核实用途、复现方法、维护入口及工程缺口。可补交接文档、架构图和关键回归用例，独立复验接手过程，也可做项目评估、本次改动质检、治理复检或根据 PRD 开工。
+description: 面向产品与技术团队的工程交接与质检工具。可初始化、预览、更新或检查通用编码规范（Coding Standards）和安全规范（Security Standards），经用户同意后扫描项目生成独立的项目规范（Custom Standards）。支持本地 Code Review、提交前审查、只审暂存区、指定分支审查和独立复审，核对注释、项目结构与编码规范、复杂度、复用和可维护性。交接 Vibe Coding 原型时核实用途、复现方法、维护入口及工程缺口。可补交接文档、架构图和关键回归用例，独立复验接手过程，也可做项目评估、本次改动质检、治理复检或根据 PRD 开工。
 ---
 
 # 工程交接与质检
@@ -24,11 +24,9 @@ description: 面向产品与技术团队的工程交接与质检工具。可分�
 
 「根据 PRD 给开工方案」「新项目怎么选技术栈和目录」「根据 PRD 初始化项目」走[项目开工流程](references/project-kickoff.md)。先由[软件架构专家](agents/software-architecture-expert.md)只读调研，查明适用于本项目的实践并回传出处，再由[仓库结构专家](agents/repository-structure-expert.md)据此拟定文件布局。主 Agent 先向用户展示推荐依据和拟建范围。只问方案时在会话交付。明确要求搭建时按已有授权继续初始化和实跑。用户在方案后回复「按这个方案开工」时衔接本流程。宿主无法派发时由主 Agent 按两份专家定义依次完成。
 
-首次添加或更新编码规范、安全规范时，主 Agent 必须先完成[制定规范前的项目分析](references/standards-analysis.md)。核实项目用途、技术栈、模块和真实调用路径，对照测试及已有约定，再决定哪些规则适用。已有项目通过 `analysis` 提供依据、流程与取舍，禁止跳过分析直接写入模板。
+「添加代码规范」「初始化编码规范」「更新安全规范」等中英文请求，按用户点名的类别维护[编码规范](references/coding-standards.md)或[安全规范](references/security-standards.md)。只补通用规则，**不扫描项目上下文**。只核对目标指引、导入链和规范文件，同时创建或复用同一份 `rules/custom-standards.md`。预览、检查和讨论保持只读。交接、开工、质检和审查不自动写规范。
 
-「添加安全规范」「初始化项目安全规范」及对应的中英文维护请求走[项目安全规范](references/security-standards.md)。主 Agent 用 `security_standards.py` 独立维护英文安全规范和指引引用。检查规范本身、预览或讨论时只读。安全核查、交接、开工及审查不自动写入规范。两套规范只维护用户点名的部分。
-
-「添加编码规范」以及初始化、生成、更新或维护编码规范的中英文请求走[项目编码规范](references/coding-standards.md)。主 Agent 用 `coding_standards.py` 在目标项目维护英文规范及指引中的单行引用。写后核对模板 `## Principles` 的四条原则、第三条的完整优先级顺序及 `## Comments` 的同步注释和交付前自检要求。仅检查规范本身、预览或讨论方案时只读。交接、项目评估、开工和审查只提示有证据的缺口，用户同时点名维护规范时才写入。
+本轮通用规范写入并复核后，只问一次「是否扫描项目上下文，将项目特有的约定写入 custom-standards.md？」用户已明确选择时沿用该选择。拒绝或未答复就停止，不扫描。仅在用户明确同意或直接要求扫描时，按[项目规范流程](references/standards-analysis.md)提炼精简英文规则，只写入项目规范，保留手写内容。
 
 「Code Review」「审查代码」「检查这次代码是否符合规范」「提交前审查」「只审暂存区」「审查分支」及对应英文请求走[本地代码审查](references/code-review.md)。按[代码审查专家](agents/code-review-expert.md)在独立上下文查本次引入的缺陷，默认同时核对必要注释、项目结构与编码规范、复杂度与复用及可维护性。分别交付缺陷与风险、工程质量建议、待确认事项。用户明确限定维度时遵守范围。
 

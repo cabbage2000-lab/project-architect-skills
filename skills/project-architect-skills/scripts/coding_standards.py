@@ -12,6 +12,19 @@ TEMPLATE = Path(__file__).resolve().parents[1] / "templates/coding-standards.md"
 NAMING = "Use precise, domain-specific names."
 LEGACY_NAMING = NAMING + " Comment on intent and non-obvious constraints."
 REQUIRED_SECTIONS = ("## Principles", "## Comments")
+LEGACY_COMMENTS = (
+    "- Add or update required comments in the same change as the code.",
+    "- Document public APIs and core business functions at their definitions. Explain their purpose, "
+    "contracts, and relevant constraints, side effects, or failure conditions.",
+    "- Explain non-obvious business rules, complex algorithms, and compatibility constraints near the "
+    "affected code. Cover ordering, concurrency, transactions, retries, and error handling where "
+    "mistakes are easy to make.",
+    "- Explain why a constraint exists and what must be preserved. Use verified facts only.",
+    "- Follow the project's existing comment language and style. Default to Chinese when no convention "
+    "exists.",
+    "- Avoid redundant comments that merely restate the code.",
+    "- Before completing a change, review the diff and fix missing, outdated, or misleading comments.",
+)
 
 
 def complete_priority(item, present, lines, newline):
@@ -52,7 +65,7 @@ def upgrade_comments(text, rules, newline):
 
     start = headings.get("## code design", headings["## principles"])
     in_design = "## code design" in headings
-    comment_rules = set(rules.splitlines())
+    comment_rules = set(rules.splitlines()).union(LEGACY_COMMENTS)
     index = len(lines)
     for i, line in visible:
         if i <= start:
@@ -73,11 +86,13 @@ def upgrade_comments(text, rules, newline):
             prefix += newline
         suffix = newline if index == len(lines) else newline * 2
         lines.insert(index, prefix + "## Comments" + suffix)
-    return complete_section("".join(lines), "## Comments", rules, newline)
+    return complete_section("".join(lines), "## Comments", rules, newline, legacy_rules=LEGACY_COMMENTS)
 
 
-def standards_body(old, newline, record):
+def standards_body(work, target, record):
     """新建时只允许省略可选规则。更新时保留项目手写内容并补齐必备章节。"""
+    old = work.read(target)
+    newline = work.newline(target)
     template = TEMPLATE.read_text(encoding="utf-8").strip()
     title, *parts = re.split(r"\n\n(?=## )", template)
     sections = dict(part.split("\n\n", 1) for part in parts)

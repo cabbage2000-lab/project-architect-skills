@@ -15,11 +15,18 @@ class SkillEntryTests(unittest.TestCase):
     def test_standards_routes_and_files_are_in_the_skill_package(self):
         source = Path(__file__).resolve().parents[1] / "skills" / "project-architect-skills"
         analysis = "references/standards-analysis.md"
-        self.assertIn(f"]({analysis})", (source / "SKILL.md").read_text(encoding="utf-8"))
+        entry = (source / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn(f"]({analysis})", entry)
         self.assertTrue((source / analysis).is_file())
+        self.assertIn("不扫描项目上下文", entry)
+        self.assertIn("只问一次", entry)
+        workflow = (source / analysis).read_text(encoding="utf-8")
+        for path in ("scripts/custom_standards.py", "templates/custom-standards.md"):
+            self.assertTrue((source / path).is_file(), path)
+            self.assertIn(f"](../{path})", workflow)
         for kind in ("coding", "security"):
             route = f"references/{kind}-standards.md"
-            self.assertIn(f"]({route})", (source / "SKILL.md").read_text(encoding="utf-8"))
+            self.assertIn(f"]({route})", entry)
             self.assertIn("](standards-analysis.md)", (source / route).read_text(encoding="utf-8"))
             for path in (route, f"templates/{kind}-standards.md", f"scripts/{kind}_standards.py"):
                 self.assertTrue((source / path).is_file(), path)

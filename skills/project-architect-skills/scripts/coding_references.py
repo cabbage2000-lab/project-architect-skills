@@ -46,7 +46,12 @@ SECURITY = Standard(
     "Before inspecting or changing the project, read and follow the [Security Standards]({}).",
     re.compile(r"^#{1,6}\s+(?:security\b|(?:项目)?安全(?:规范|要求|约定|指南))", re.I),
 )
-STANDARDS = (CODING, SECURITY)
+CUSTOM = Standard(
+    "custom", ("custom standards", "自定义规范", "项目规范"),
+    "Follow the [Custom Standards]({}).",
+    re.compile(r"^#{1,6}\s+(?:custom standards\b|自定义规范|项目规范)", re.I),
+)
+STANDARDS = (CODING, SECURITY, CUSTOM)
 
 
 def visible_lines(text):
@@ -162,7 +167,7 @@ def references(text, source, selected, standard):
                 if not target or target.suffix.lower() != ".md":
                     raise ValueError(f"{source} 规范链接超出范围或无法识别")
                 if named not in (None, standard) or file_kind not in (None, standard):
-                    raise ValueError(f"{source} 中的编码规范和安全规范须使用独立文件")
+                    raise ValueError(f"{source} 中的各类规范须使用独立文件")
                 yield target, index, match.span(2)
         if source in (CLAUDE, HIDDEN):
             for match in IMPORT.finditer(line):
@@ -174,7 +179,7 @@ def references(text, source, selected, standard):
 def locate(read, paths, requested, standard):
     selected = requested or standard.default_path
     if file_standard(selected) not in (None, standard):
-        raise ValueError("编码规范和安全规范须使用独立文件")
+        raise ValueError("各类规范须使用独立文件")
     refs = {path: list(references(read(path) or "", path, selected, standard)) for path in paths}
     linked = {target for items in refs.values() for target, _, _ in items
               if read(target) is not None}
