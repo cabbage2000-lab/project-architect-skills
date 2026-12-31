@@ -61,7 +61,7 @@ WorkBuddy 使用 `.codebuddy/` 项目级代码开发配置时，复制到 `.code
 | 默认文件 | 内容 |
 | --- | --- |
 | [rules/coding-standards.md](skills/project-architect-skills/templates/coding-standards.md) | 设计原则、优先级、注释和验证。要求随代码维护必要注释，交付前复查差异。[维护命令](skills/project-architect-skills/references/coding-standards.md) |
-| [rules/security-standards.md](skills/project-architect-skills/templates/security-standards.md) | 四条通用原则，约束配置读取和凭据处理。允许使用已确认脱敏的示例，跳过可能含凭据的配置。[维护命令](skills/project-architect-skills/references/security-standards.md) |
+| [rules/security-standards.md](skills/project-architect-skills/templates/security-standards.md) | 约束配置读取、凭据处理和 API 安全。保护敏感信息，默认要求身份认证，在服务端校验权限，按接口契约验签。[维护命令](skills/project-architect-skills/references/security-standards.md) |
 | [rules/custom-standards.md](skills/project-architect-skills/templates/custom-standards.md) | 两类规范共用。新建时只有标题，已有内容保留。[项目规范流程](skills/project-architect-skills/references/standards-analysis.md) |
 
 写入后，助手会问一次是否扫描项目上下文。只有明确同意后，才会核对相关入口和测试，将项目特有的约定写入 `custom-standards.md`。例如，团队要求本地计费测试隔离真实扣款时，可写明应使用哪个测试替身。

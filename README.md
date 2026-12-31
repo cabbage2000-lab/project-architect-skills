@@ -61,7 +61,7 @@ Ask for either guide or both, optionally for a single module. Initialization and
 | Default file | Contents |
 | --- | --- |
 | [rules/coding-standards.md](skills/project-architect-skills/templates/coding-standards.md) | Design principles, priorities, comments and verification. Keep comments current and review the diff before delivery. [Commands](skills/project-architect-skills/references/coding-standards.md) |
-| [rules/security-standards.md](skills/project-architect-skills/templates/security-standards.md) | Four rules for configuration access and credential handling. Use verified, sanitized examples and skip files that might contain secrets. [Commands](skills/project-architect-skills/references/security-standards.md) |
+| [rules/security-standards.md](skills/project-architect-skills/templates/security-standards.md) | Configuration access, credential handling and API security. Protect sensitive data, require authentication by default, enforce server-side authorization and verify signatures when required by the API contract. [Commands](skills/project-architect-skills/references/security-standards.md) |
 | [rules/custom-standards.md](skills/project-architect-skills/templates/custom-standards.md) | Both guides share this file. It starts with just a title. Existing content stays intact. [Workflow](skills/project-architect-skills/references/standards-analysis.md) |
 
 After the update, the assistant asks once whether to scan the project. Only with your approval does it check relevant entry points and tests and write concise project rules to `custom-standards.md`. For example, a team that forbids real charges in local tests can specify which billing test double to use.

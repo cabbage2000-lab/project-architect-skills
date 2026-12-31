@@ -9,7 +9,7 @@ from standards import complete_section, run_cli
 
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "templates/security-standards.md"
-# 与新版四条规则依次对应。仅替换原样保留的旧模板行。
+# 与 Configuration and Secrets 的四条规则依次对应。仅替换原样保留的旧模板行。
 LEGACY_RULES = (
     "- Never open, search, or load configuration files that may contain secrets, including .env, .env.local, "
     "and production credential files. Exclude them from bulk searches, diffs, history, and tool inputs.",
@@ -20,6 +20,21 @@ LEGACY_RULES = (
     "- Never print, log, store, commit, or share secret values. Use variable names and placeholders. "
     "If a secret appears unexpectedly, report only its type and location.",
 )
+
+
+def add_section_heading(text, heading, rules, newline):
+    """整组模板条目原样保留时原位恢复标题，避免单条相同的手写规则被重新分节。"""
+    lines = text.splitlines(keepends=True)
+    entries = rules.splitlines()
+    for index, line in visible_lines(text):
+        if line != entries[0]:
+            continue
+        block = lines[index:index + len(entries)]
+        if [item.rstrip("\r\n") for item in block] == entries:
+            gap = newline if index and lines[index - 1].strip() else ""
+            lines.insert(index, gap + heading + newline * 2)
+            return "".join(lines)
+    return text + (newline if text.endswith(newline) else newline * 2) + heading + newline
 
 
 def standards_body(work, target, _record):
@@ -34,10 +49,9 @@ def standards_body(work, target, _record):
     text = old
     for index, section in enumerate(sections):
         heading, rules = section.split("\n\n", 1)
-        # 首节可在总标题后原位恢复。其余缺失小节追加到文末，避免移动手写内容。
         after_title = index == 0 and title.casefold() in headings
         if not after_title and heading.casefold() not in headings:
-            text += (newline if text.endswith(newline) else newline * 2) + heading + newline
+            text = add_section_heading(text, heading, rules, newline)
         legacy = LEGACY_RULES if heading == "## Configuration and Secrets" else ()
         text = complete_section(text, heading, rules, newline, title=title if after_title else None,
                                 legacy_rules=legacy)

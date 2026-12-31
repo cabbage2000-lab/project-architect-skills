@@ -9,6 +9,7 @@ from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1] / "skills/project-architect-skills"
 TEMPLATE = (SKILL / "templates/security-standards.md").read_text(encoding="utf-8")
+API_SECTION = TEMPLATE[TEMPLATE.index("## API Security\n"):]
 DOCUMENT = "rules/security-standards.md"
 CODING = "rules/coding-standards.md"
 LINK = "Before inspecting or changing the project, read and follow the [Security Standards](" + DOCUMENT + ")."
@@ -53,12 +54,20 @@ class SecurityStandardsTests(unittest.TestCase):
         self.assertEqual(self.agents.read_text(), f"{LINK}\n{CUSTOM_LINK}\n")
         self.assertEqual(self.claude.read_text(), "@AGENTS.md\n")
         self.assertEqual(self.doc.read_text(), TEMPLATE)
+        configuration = TEMPLATE.removesuffix(API_SECTION)
         for text in ("may contain secrets", "through tools", "ordinary configuration",
                      "examples verified to be free of secrets", "Skip files when unsure",
                      "Never request or retrieve real credentials", "placeholders",
                      "Never record or disclose secrets", "only their type and location"):
-            self.assertIn(text, TEMPLATE)
-        self.assertEqual(TEMPLATE.count("\n- "), 4)
+            self.assertIn(text, configuration)
+        self.assertEqual(configuration.count("\n- "), 4)
+        for text in ("Return only the fields", "authorized for the caller", "URLs, logs, and error messages",
+                     "Mask personal data", "sensitive data in transit", "Require authentication",
+                     "explicitly allows anonymous access", "permissions, resource ownership, and tenant boundaries",
+                     "on the server", "Verify request signatures", "where required by the API contract",
+                     "third-party callbacks", "Reject missing or invalid signatures before running business logic"):
+            self.assertIn(text, API_SECTION)
+        self.assertEqual(API_SECTION.count("\n- "), 6)
         self.assertNotIn(".env", TEMPLATE)
         self.assertFalse((self.root / CODING).exists())
         self.cli("--check")
@@ -134,6 +143,24 @@ class SecurityStandardsTests(unittest.TestCase):
         self.assertEqual(self.agents.read_text(), f"[编码规范]({CODING})\n[安全规范]({DOCUMENT})\n{CUSTOM_LINK}\n")
         self.assertEqual(self.claude.read_text(), f"@{CODING}\n@{DOCUMENT}\n@{CUSTOM}\n")
         self.assertFalse((self.root / "docs").exists())
+
+    def test_upgrade_adds_api_security_once_and_preserves_team_rules(self):
+        self.cli("--write")
+        team = "\n## Team notes\n\n- Keep fixtures local.\n"
+        before = TEMPLATE.removesuffix("\n" + API_SECTION) + team
+        expected = before + "\n" + API_SECTION
+        self.doc.write_text(before)
+        self.cli("--check", exit_code=1)
+        draft = self.cli("--preview")
+        self.assertIn("+## API Security", draft["diff"])
+        self.assertEqual(self.doc.read_text(), before)
+        self.cli("--write", {"versions": draft["versions"]})
+        self.assertEqual(self.doc.read_text(), expected)
+        self.cli("--check")
+        self.assertEqual(self.cli("--write")["files"][DOCUMENT], "unchanged")
+        self.doc.write_text(expected.replace("## API Security\n\n", ""))
+        self.cli("--write")
+        self.assertEqual(self.doc.read_text(), expected)
 
     def test_upgrade_shortens_only_unedited_rules_in_the_security_section(self):
         self.cli("--write")
@@ -215,7 +242,7 @@ class SecurityStandardsTests(unittest.TestCase):
         updated = self.doc.read_text()
         self.assertEqual(updated.count("## Configuration and Secrets"), 2)
         self.assertIn(heading + "\n- Never open", updated)
-        self.assertTrue(updated.endswith(example))
+        self.assertTrue(updated.endswith(example + "\n" + API_SECTION))
         self.cli("--check")
         malformed = "# Manual\n\nKeep this.\n\n~~~md\n"
         self.doc.write_text(malformed)
